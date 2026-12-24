@@ -88,6 +88,8 @@ class MainActivity : ComponentActivity() {
             // What was written down belongs to one thing; Scrub takes it only if it is this one.
             val scrub = remember(number) { Scrub(Thing(number), sp.getString("log", "").orEmpty()) }
             var shelf by rememberSaveable { mutableStateOf(false) }
+            // The tool in hand is kept while the shelf is looked at, and is the cloth again for the next thing.
+            var tool by rememberSaveable(number) { mutableIntStateOf(0) }
             var on by remember { mutableStateOf(sp.getBoolean("sound", true)) }
             val look = remember(scrub.thing.index) { Look(scrub.thing.picture.ground) }
             sound.on = on
@@ -96,7 +98,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(look.ground)) {
                     if (shelf) Shelf(if (scrub.done) number else number - 1, look) { shelf = false }
                     else key(number) {
-                        Play(scrub, look, sound, on, { on = !on; sp.edit { putBoolean("sound", on) } }, { sp.edit { putString("log", it) } }, { shelf = true }) {
+                        Play(scrub, look, sound, on, tool, { tool = it }, { on = !on; sp.edit { putBoolean("sound", on) } }, { sp.edit { putString("log", it) } }, { shelf = true }) {
                             sp.edit { putInt("thing", number + 1); putString("log", "") }; number++
                         }
                     }
@@ -111,7 +113,7 @@ class MainActivity : ComponentActivity() {
 private class Speck(var at: Offset, val drift: Offset, var life: Float, val span: Float, val size: Float)
 
 @Composable
-internal fun Play(scrub: Scrub, look: Look, sound: Sounds, soundOn: Boolean, setSound: () -> Unit, save: (String) -> Unit, shelf: () -> Unit, next: () -> Unit) {
+internal fun Play(scrub: Scrub, look: Look, sound: Sounds, soundOn: Boolean, tool: Int, pick: (Int) -> Unit, setSound: () -> Unit, save: (String) -> Unit, shelf: () -> Unit, next: () -> Unit) {
     val thing = scrub.thing
     val haptic = LocalHapticFeedback.current
     val picture = ImageBitmap.imageResource(ART[thing.index])
@@ -119,7 +121,6 @@ internal fun Play(scrub: Scrub, look: Look, sound: Sounds, soundOn: Boolean, set
     // What the screen says of the thing changes when a stroke ends, not at every touch of the cloth.
     var told by remember { mutableIntStateOf(scrub.percent) }
     var finished by remember { mutableStateOf(scrub.done) }
-    var tool by rememberSaveable { mutableIntStateOf(0) }
     // Where most is left, shown once little is: the last specks are pointed at, not hunted for.
     var last by remember { mutableStateOf(if (scrub.done) null else few(scrub)) }
     // The picture is drawn again whenever this changes: when the dirt has been painted anew, and while anything moves.
@@ -215,7 +216,7 @@ internal fun Play(scrub: Scrub, look: Look, sound: Sounds, soundOn: Boolean, set
                                 }
                                 change.consume()
                             }
-                        } finally { state.held = null; settle() }
+                        } finally { state.held = null; frame++; settle() }  // drawn once more without the cloth, also when nothing else moves
                     }
                 },
         ) {
@@ -260,16 +261,16 @@ internal fun Play(scrub: Scrub, look: Look, sound: Sounds, soundOn: Boolean, set
 
         // Below: what to clean with, and the helping hand. A clean thing has only the way on.
         Column(
-            Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) 1 - side / w else 1f).onSizeChanged { foot = it.height }.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) 1 - side / w else 1f).heightIn(min = 104.dp).onSizeChanged { foot = it.height }.padding(horizontal = 16.dp).padding(bottom = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Bottom,  // as tall with the tools as with the way on, so that the picture stays where it is
         ) {
             if (finished) Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(look.ink, look.ground)) { Text("다음", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             else {
-                val words = when { thing.number == 1 && told == 0 -> "문질러서 닦아요"; thing.number == STAINS_FROM -> "얼룩은 분무기로 적신 뒤에 닦아요"; else -> "" }
+                val words = when (thing.number) { 1 -> "문질러서 닦아요"; STAINS_FROM -> "얼룩은 분무기로 적신 뒤에 닦아요"; else -> "" }
                 if (words.isNotEmpty()) Text(words, Modifier.padding(bottom = 8.dp), color = look.ink, fontSize = 14.sp, lineHeight = 19.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Chip("천", tool == 0, false, look, { tool = 0 }) { clothSign() }
-                    if (thing.stained) Chip("분무기", tool == 1, nudged, look, { tool = 1 }) { spraySign(look.ink) }
+                    Chip("천", tool == 0, false, look, { pick(0) }) { clothSign() }
+                    if (thing.stained) Chip("분무기", tool == 1, nudged, look, { pick(1) }) { spraySign(look.ink) }
                     Tool(Icons.Outlined.Lightbulb, "한 군데 닦아 주기", look.ink) { help() }
                 }
             }

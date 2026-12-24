@@ -96,9 +96,11 @@ def start(thing=None, log=None, fresh=False):
         xml = screen()
     return xml
 def strokes(rows, ms=450):
-    """The finger drawn across the picture along these rows of cells, one after the other. It starts and ends a little inside the picture: at the screen's very edge a stroke is the system's own."""
+    """The finger drawn across the picture along these rows of cells, one after the other. It starts and ends 72 px inside the picture:
+    nearer the screen's edge a stroke would be the system's way back (24 dp, 63 px here). That is three cells in, and the cloth reaches 3.2 cells,
+    so the outermost cells of a thing get little of it: no thing reaches nearer than two cells to the picture's side, and those take a few times over."""
     x0, y0, x1, y1 = picture()["box"]; side = y1 - y0
-    sh("; ".join(f"input swipe {x0 + 110} {int(y0 + r / SIDE * side)} {x1 - 110} {int(y0 + r / SIDE * side)} {ms}" for r in rows)); time.sleep(1)
+    sh("; ".join(f"input swipe {x0 + 72} {int(y0 + r / SIDE * side)} {x1 - 72} {int(y0 + r / SIDE * side)} {ms}" for r in rows)); time.sleep(1)
 def wipe(until, times=3):
     """Rows three cells apart over the whole picture, then again between those rows, until what was written down is as asked. Gives how many times it took, or nothing."""
     for n in range(1, times + 1):
@@ -115,11 +117,11 @@ check(s and s["of"] == 1 and s["cells"] == THINGS[0][1], f"a stroke was written 
 check(0 < s["cells"] - s["left"] < s["cells"] and s["grime"] == 0 and s["wet"] == 0, "it cleaned a band of it and nothing else")
 check(lambda: picture()["says"] == f"찻잔, {percent(s)}% 닦음", f"and the screen tells that much: {percent(s)}%"); shot("2-stroke")
 check(picture(start())["says"] == f"찻잔, {percent(s)}% 닦음", "closed and opened again, the cup is as it was left")
-n = wipe(lambda s: s["left"] == 0); check(n, "rows of the cloth cleaned the whole cup"); print("times over the cup:", n)
+n = wipe(lambda s: s["left"] == 0, 4); check(n, "rows of the cloth cleaned the whole cup"); print("times over the cup:", n)
 xml = screen(); check(picture(xml)["says"] == "찻잔, 100% 닦음" and 'text="다 닦음"' in xml and find("다음", xml) and not find("천", xml), "a clean thing says so and offers only the next one"); time.sleep(1); shot("3-clean")
 strokes([20]); check(state()["left"] == 0, "a stroke over a clean thing changes nothing")
 tap(find("다음")); check(lambda: state()["thing"] == 2 and state()["left"] is None, "the next thing came, untouched", 8)
-xml = screen(); check(picture(xml)["says"] == "장화, 0% 닦음" and 'text="문질러서 닦아요"' not in xml, "it is a dusty boot, and how to clean is no longer said")
+xml = screen(); check(picture(xml)["says"] == "장화, 0% 닦음" and 'text="문질러서 닦아요"' not in xml and chosen("천", xml), "it is a dusty boot, and how to clean is no longer said")
 
 # The helping hand.
 got = []
@@ -137,8 +139,9 @@ tap(find("다음")); check(lambda: state()["thing"] == 3, "the third thing came"
 
 # Stains: the cloth alone does not take them.
 xml = screen(); check(picture(xml)["says"] == "주전자, 0% 닦음" and find("분무기", xml) and 'text="얼룩은 분무기로 적신 뒤에 닦아요"' in xml, "the kettle has stains: a spray is there, and it is said what for")
-n = wipe(lambda s: s["dust"] == 0, 2); s = state(); check(n and s["grime"] > 0 and s["left"] == s["grime"], f"the cloth took the dust and left the stains: {s}"); shot("5-stains")
+n = wipe(lambda s: s["dust"] == 0, 4); s = state(); check(n and s["grime"] > 0 and s["left"] == s["grime"], f"the cloth took the dust and left the stains: {s}"); shot("5-stains")
 tap(find("분무기")); check(lambda: chosen("분무기") and not chosen("천"), "the spray is in hand")
+tap(find("닦은 물건 보기")); check(lambda: 'text="닦은 물건 2개"' in screen(), "the shelf holds the two cleaned things"); tap(find("뒤로")); check(lambda: chosen("분무기"), "and the spray is still in hand after a look at the shelf")
 strokes([3 + 6 * k for k in range(8)]); s = wait(lambda: (lambda s: s if s["wet"] else None)(state()), 8)
 check(s and s["wet"] == s["cells"] == s["left"] and s["grime"] > 0, f"the spray wetted all of the kettle and took nothing off: {s}"); shot("6-wet")
 tap(find("천")); check(lambda: chosen("천"), "the cloth is in hand again")

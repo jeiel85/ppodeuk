@@ -27,7 +27,7 @@ private fun Screen(number: Int, wipes: Int, sprayed: Boolean = false, clean: Boo
     }
     val look = remember { Look(scrub.thing.picture.ground) }
     MaterialTheme(lightColorScheme(primary = look.ink, surface = look.ground, onSurface = look.ink)) {
-        Box(Modifier.fillMaxSize().background(look.ground)) { Play(scrub, look, sound, true, {}, {}, {}, {}) }
+        Box(Modifier.fillMaxSize().background(look.ground)) { Play(scrub, look, sound, true, if (sprayed) 1 else 0, {}, {}, {}, {}, {}) }
     }
 }
 
