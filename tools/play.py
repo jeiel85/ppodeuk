@@ -95,14 +95,17 @@ def start(thing=None, log=None, fresh=False):
         if time.time() - began > 40: check(False, "the game came up")
         xml = screen()
     return xml
-def strokes(rows, ms=450):
-    """The finger drawn across the picture along these rows of cells, one after the other. It starts and ends 72 px inside the picture:
-    nearer the screen's edge a stroke would be the system's way back (24 dp, 63 px here). That is three cells in, and the cloth reaches 3.2 cells,
-    so the outermost cells of a thing get little of it: no thing reaches nearer than two cells to the picture's side, and those take a few times over."""
-    x0, y0, x1, y1 = picture()["box"]; side = y1 - y0
-    sh("; ".join(f"input swipe {x0 + 72} {int(y0 + r / SIDE * side)} {x1 - 72} {int(y0 + r / SIDE * side)} {ms}" for r in rows)); time.sleep(1)
+def strokes(lines, ms=450):
+    """The finger drawn down the picture along these lines of cells (counted across it), one after the other, from 72 px under its top to 72 px over its bottom.
+    The strokes go up and down, not across: the picture is as wide as the phone, and a stroke across that begins near the screen's side is the system's way back,
+    which closes the game (an emulator took strokes begun 72 px from the side for it). 72 px is three cells, and the cloth reaches 3.2 cells,
+    so the outermost cells of a thing get little of it: no thing reaches nearer than two cells to the picture's top or bottom, and those take a few times over."""
+    p = wait(picture, 12)
+    if not p: check(False, "the picture is on the screen for the cloth to be drawn over it")
+    x0, y0, x1, y1 = p["box"]; side = x1 - x0
+    sh("; ".join(f"input swipe {int(x0 + c / SIDE * side)} {y0 + 72} {int(x0 + c / SIDE * side)} {y1 - 72} {ms}" for c in lines)); time.sleep(1)
 def wipe(until, times=3):
-    """Rows three cells apart over the whole picture, then again between those rows, until what was written down is as asked. Gives how many times it took, or nothing."""
+    """Lines three cells apart over the whole picture, then again between those lines, until what was written down is as asked. Gives how many times it took, or nothing."""
     for n in range(1, times + 1):
         strokes([(1.5 if n % 2 else 0) + 3 * k for k in range(1, 16)])
         if wait(lambda: (lambda s: s["left"] is not None and until(s))(state()), 5): return n
@@ -117,7 +120,7 @@ check(s and s["of"] == 1 and s["cells"] == THINGS[0][1], f"a stroke was written 
 check(0 < s["cells"] - s["left"] < s["cells"] and s["grime"] == 0 and s["wet"] == 0, "it cleaned a band of it and nothing else")
 check(lambda: picture()["says"] == f"찻잔, {percent(s)}% 닦음", f"and the screen tells that much: {percent(s)}%"); shot("2-stroke")
 check(picture(start())["says"] == f"찻잔, {percent(s)}% 닦음", "closed and opened again, the cup is as it was left")
-n = wipe(lambda s: s["left"] == 0, 4); check(n, "rows of the cloth cleaned the whole cup"); print("times over the cup:", n)
+n = wipe(lambda s: s["left"] == 0, 4); check(n, "lines of the cloth cleaned the whole cup"); print("times over the cup:", n)
 xml = screen(); check(picture(xml)["says"] == "찻잔, 100% 닦음" and 'text="다 닦음"' in xml and find("다음", xml) and not find("천", xml), "a clean thing says so and offers only the next one"); time.sleep(1); shot("3-clean")
 strokes([20]); check(state()["left"] == 0, "a stroke over a clean thing changes nothing")
 tap(find("다음")); check(lambda: state()["thing"] == 2 and state()["left"] is None, "the next thing came, untouched", 8)
