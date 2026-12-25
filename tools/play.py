@@ -95,11 +95,12 @@ def start(thing=None, log=None, fresh=False):
         if time.time() - began > 40: check(False, "the game came up")
         xml = screen()
     return xml
-def strokes(lines, ms=450):
+def strokes(lines, ms=800):
     """The finger drawn down the picture along these lines of cells (counted across it), one after the other, from 72 px under its top to 72 px over its bottom.
     The strokes go up and down, not across: the picture is as wide as the phone, and a stroke across that begins near the screen's side is the system's way back,
     which closes the game (an emulator took strokes begun 72 px from the side for it). 72 px is three cells, and the cloth reaches 3.2 cells,
-    so the outermost cells of a thing get little of it: no thing reaches nearer than two cells to the picture's top or bottom, and those take a few times over."""
+    so the outermost cells of a thing get little of it: no thing reaches nearer than two cells to the picture's top or bottom, and those take a few times over.
+    (A stroke is slow: the cloth takes a little off with every place the finger is told to be at, and a slow emulator tells of fewer places on a quick stroke.)"""
     p = wait(picture, 12)
     if not p: check(False, "the picture is on the screen for the cloth to be drawn over it")
     x0, y0, x1, y1 = p["box"]; side = x1 - x0
@@ -120,7 +121,7 @@ check(s and s["of"] == 1 and s["cells"] == THINGS[0][1], f"a stroke was written 
 check(0 < s["cells"] - s["left"] < s["cells"] and s["grime"] == 0 and s["wet"] == 0, "it cleaned a band of it and nothing else")
 check(lambda: picture()["says"] == f"찻잔, {percent(s)}% 닦음", f"and the screen tells that much: {percent(s)}%"); shot("2-stroke")
 check(picture(start())["says"] == f"찻잔, {percent(s)}% 닦음", "closed and opened again, the cup is as it was left")
-n = wipe(lambda s: s["left"] == 0, 4); check(n, "lines of the cloth cleaned the whole cup"); print("times over the cup:", n)
+n = wipe(lambda s: s["left"] == 0, 8); check(n, "lines of the cloth cleaned the whole cup"); print("times over the cup:", n)
 xml = screen(); check(picture(xml)["says"] == "찻잔, 100% 닦음" and 'text="다 닦음"' in xml and find("다음", xml) and not find("천", xml), "a clean thing says so and offers only the next one"); time.sleep(1); shot("3-clean")
 strokes([20]); check(state()["left"] == 0, "a stroke over a clean thing changes nothing")
 tap(find("다음")); check(lambda: state()["thing"] == 2 and state()["left"] is None, "the next thing came, untouched", 8)
@@ -142,13 +143,13 @@ tap(find("다음")); check(lambda: state()["thing"] == 3, "the third thing came"
 
 # Stains: the cloth alone does not take them.
 xml = screen(); check(picture(xml)["says"] == "주전자, 0% 닦음" and find("분무기", xml) and 'text="얼룩은 분무기로 적신 뒤에 닦아요"' in xml, "the kettle has stains: a spray is there, and it is said what for")
-n = wipe(lambda s: s["dust"] == 0, 4); s = state(); check(n and s["grime"] > 0 and s["left"] == s["grime"], f"the cloth took the dust and left the stains: {s}"); shot("5-stains")
+n = wipe(lambda s: s["dust"] == 0, 8); s = state(); check(n and s["grime"] > 0 and s["left"] == s["grime"], f"the cloth took the dust and left the stains: {s}"); shot("5-stains")
 tap(find("분무기")); check(lambda: chosen("분무기") and not chosen("천"), "the spray is in hand")
 tap(find("닦은 물건 보기")); check(lambda: 'text="닦은 물건 2개"' in screen(), "the shelf holds the two cleaned things"); tap(find("뒤로")); check(lambda: chosen("분무기"), "and the spray is still in hand after a look at the shelf")
 strokes([3 + 6 * k for k in range(8)]); s = wait(lambda: (lambda s: s if s["wet"] else None)(state()), 8)
 check(s and s["wet"] == s["cells"] == s["left"] and s["grime"] > 0, f"the spray wetted all of the kettle and took nothing off: {s}"); shot("6-wet")
 tap(find("천")); check(lambda: chosen("천"), "the cloth is in hand again")
-n = wipe(lambda s: s["left"] == 0, 6); check(n, "the cloth took the wet stains off and wiped the kettle dry"); print("times over the wet kettle:", n); time.sleep(1); shot("7-kettle")
+n = wipe(lambda s: s["left"] == 0, 10); check(n, "the cloth took the wet stains off and wiped the kettle dry"); print("times over the wet kettle:", n); time.sleep(1); shot("7-kettle")
 tap(find("다음")); check(lambda: state()["thing"] == 4, "the fourth thing came", 8)
 
 # The shelf, and the sound.
