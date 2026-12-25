@@ -96,15 +96,15 @@ def start(thing=None, log=None, fresh=False):
         xml = screen()
     return xml
 def strokes(lines, ms=800):
-    """The finger drawn down the picture along these lines of cells (counted across it), one after the other, from 72 px under its top to 72 px over its bottom.
+    """The finger drawn down the picture along these lines of cells (counted across it), one after the other, from a cell under its top to a cell over its bottom.
     The strokes go up and down, not across: the picture is as wide as the phone, and a stroke across that begins near the screen's side is the system's way back,
-    which closes the game (an emulator took strokes begun 72 px from the side for it). 72 px is three cells, and the cloth reaches 3.2 cells,
-    so the outermost cells of a thing get little of it: no thing reaches nearer than two cells to the picture's top or bottom, and those take a few times over.
+    which closes the game (an emulator took strokes begun 72 px from the side for it). Up and down they can go nearly from edge to edge of the picture,
+    which no system gesture begins at: things reach to within a cell of its bottom, and a cloth that only comes near a cell takes very little off it.
     (A stroke is slow: the cloth takes a little off with every place the finger is told to be at, and a slow emulator tells of fewer places on a quick stroke.)"""
     p = wait(picture, 12)
     if not p: check(False, "the picture is on the screen for the cloth to be drawn over it")
     x0, y0, x1, y1 = p["box"]; side = x1 - x0
-    sh("; ".join(f"input swipe {int(x0 + c / SIDE * side)} {y0 + 72} {int(x0 + c / SIDE * side)} {y1 - 72} {ms}" for c in lines)); time.sleep(1)
+    sh("; ".join(f"input swipe {int(x0 + c / SIDE * side)} {y0 + 24} {int(x0 + c / SIDE * side)} {y1 - 24} {ms}" for c in lines)); time.sleep(1)
 def wipe(until, times=3):
     """Lines three cells apart over the whole picture, then again between those lines, until what was written down is as asked. Gives how many times it took, or nothing."""
     for n in range(1, times + 1):
