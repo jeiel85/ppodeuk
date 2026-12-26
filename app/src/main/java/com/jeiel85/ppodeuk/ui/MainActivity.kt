@@ -139,10 +139,12 @@ internal fun Play(scrub: Scrub, look: Look, sound: Sounds, soundOn: Boolean, too
         told = scrub.percent; save(scrub.log); last = if (scrub.done) null else few(scrub)
         if (scrub.done && !finished) { finished = true; state.shine = 0f; sound.bell(); haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
     }
+    // (The hand's gesture lives on while the tools are changed: it must ask which one is held now, not which one was held when it began.)
+    val using by rememberUpdatedState(tool)
     /** One touch of the tool in hand, at a place given in cells. */
     fun touch(x: Float, y: Float, speed: Float) {
         val now = System.nanoTime()
-        if (tool == 0) {
+        if (using == 0) {
             came(scrub.rub(x, y))
             if (scrub.dry) { state.nudge = 1.4f; nudged = true }
             if (now - state.rubbed > 95_000_000) { state.rubbed = now; sound.rub(speed) }
