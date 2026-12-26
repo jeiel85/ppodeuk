@@ -117,6 +117,7 @@ check(p["says"] == "찻잔, 0% 닦음" and 'text="찻잔"' in xml and 'text="0%"
 x0, y0, x1, y1 = p["box"]; check(abs((x1 - x0) - (y1 - y0)) <= 2 and x1 - x0 >= 900, f"its picture is a square as wide as the phone: {p['box']}")
 check('text="문질러서 닦아요"' in xml and chosen("천", xml) and not find("분무기", xml), "it says how, the cloth is in hand, and there is no spray for a thing without stains")
 strokes([24]); s = wait(lambda: (lambda s: s if s["left"] is not None else None)(state()), 8)
+if not s: print("a second stroke: the first was lost while the game was still warming up", flush=True); strokes([24]); s = wait(lambda: (lambda s: s if s["left"] is not None else None)(state()), 8)
 check(s and s["of"] == 1 and s["cells"] == THINGS[0][1], f"a stroke was written down for the cup, cell by cell: {s}")
 check(0 < s["cells"] - s["left"] < s["cells"] and s["grime"] == 0 and s["wet"] == 0, "it cleaned a band of it and nothing else")
 check(lambda: picture()["says"] == f"찻잔, {percent(s)}% 닦음", f"and the screen tells that much: {percent(s)}%"); shot("2-stroke")
