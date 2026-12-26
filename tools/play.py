@@ -104,6 +104,7 @@ def strokes(lines, ms=800):
     p = wait(picture, 12)
     if not p: check(False, "the picture is on the screen for the cloth to be drawn over it")
     x0, y0, x1, y1 = p["box"]; side = x1 - x0
+    y0 = max(y0, 150)  # on its side the picture reaches up to the status bar: a stroke begun there pulls the system's shade down
     sh("; ".join(f"input swipe {int(x0 + c / SIDE * side)} {y0 + 24} {int(x0 + c / SIDE * side)} {y1 - 24} {ms}" for c in lines)); time.sleep(1)
 def wipe(until, times=3):
     """Lines three cells apart over the whole picture, then again between those lines, until what was written down is as asked. Gives how many times it took, or nothing."""
