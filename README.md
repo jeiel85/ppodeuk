@@ -50,6 +50,7 @@
 ```
 
 - `tools/film.sh <seed> <부터> <까지> <간격> [몇째 손님]`, `tools/film.sh pages`: 창 없이 찍어 `build/film/sheet.jpg`로 모읍니다. 손님에 0을 주면 처음 하는 사람의 첫 판을 찍습니다. 먼저 `:desktop:path`를 빌드합니다.
+- `.\gradlew.bat :desktop:play --args="monkey <seed> <분>"`: 창 없이 아무 단추나 누르고 아무 데나 끌며 그만큼 논 뒤, 멈추거나 없는 소리를 찾거나 누를 것이 없어지면 마지막에 한 일과 함께 오류로 끝납니다.
 - `tools/play.py`: 에뮬레이터에서 처음부터 끝까지 눌러 보고, 첫 손님은 손가락으로 문질러 씻깁니다. GitHub Actions `check`가 디버그판과 배포판을 나눠 돌립니다.
 - 그림: `art/STYLE.md`가 기준이고 `art/new/`가 원본입니다(이미지 생성 도구로 그림). `tools/art.py`가 오려 `assets/gfx`에 넣고, 손님마다 때가 놓일 칸(`guest.txt`)도 만듭니다. 타일과 제목, 때와 거품의 결은 `tools/tile.py`가 셈으로 만듭니다.
 - 소리: `tools/sound.py`가 전부 합성합니다(때수건, 뽀득거리는 유약, 딱지, 물, 라디오의 트로트. 녹음이나 외부 음원 없음).
