@@ -7,7 +7,9 @@ jobs:
   play:
     runs-on: ubuntu-latest
     # The two parts of tools/play.py do not need each other: they run side by side, each on an emulator of its own.
-    strategy: { fail-fast: false, matrix: { part: [play, shell] } }
+    # With -gpu swiftshader_indirect the emulator itself crashes, in every version tried from 35.2 to 37.3, when a screen draws many paths and layers, as the title does; swangle_indirect does not, but is half as fast.
+    # So the title and its pages are looked at with the second, and the game, where touches have to come in time, is played with the first.
+    strategy: { fail-fast: false, matrix: { include: [{ part: play, gpu: swiftshader_indirect }, { part: shell, gpu: swangle_indirect }] } }
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -32,8 +34,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          # (With the usual -gpu swiftshader_indirect the emulator itself crashes, in every version tried from 35.2 to 37.3, when a screen draws many paths and layers. The rest is as the action has it.)
-          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: python3 -u tools/play.py app/build/outputs/apk/debug/app-debug.apk /tmp/release.apk out ${{ matrix.part }} || (timeout 60 adb logcat -d -t 1500 > out/log.txt; exit 1)
       - if: always()
         uses: actions/upload-artifact@v4
