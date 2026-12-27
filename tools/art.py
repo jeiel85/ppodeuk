@@ -119,6 +119,7 @@ if missing and "--stand-in" in sys.argv:
             for n in names: stand(n, *shape(n))
     mark.write_text("Some pictures are stand-ins: " + ", ".join(missing) + "\n", newline="\n")
 if len(covers) == len(GUESTS): (OUT / "guest.txt").write_text("\n".join(l for k in range(len(GUESTS)) for l in covers[k]) + "\n", newline="\n")
+if missing and "--stand-in" not in sys.argv: mark.write_text("Not drawn yet: " + ", ".join(missing) + "\n", newline="\n"); print("NOT DRAWN YET: " + ", ".join(missing))
 print("\n".join(f"{n} {s} {k} KB" for n, s, k in made if "--stand-in" not in sys.argv))
 if "--sheet" in sys.argv:
     W = 1600; board = Image.new("RGB", (W, 2400), (120, 120, 110)); x = y = row = 0

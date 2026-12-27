@@ -60,6 +60,8 @@ class Skin : Disposable {
 class Bath(private val kit: Kit, private val ui: Ui, private val feel: Feel, private val skin: Skin, val run: Run, private val towel: Towel) {
     /** Whether the player has played before. */
     var taught = false
+    /** Without the score and the like at the top: something is being chosen there. */
+    var bare = false
     /** Told of whoever leaves with a shine. */
     var shiny: (Guest) -> Unit = {}
     /** Seconds since the day was over or the water cold. */
@@ -148,7 +150,7 @@ class Bath(private val kit: Kit, private val ui: Ui, private val feel: Feel, pri
         val p = kit.picture("scene${run.place.ordinal}"); val k = max(ui.w / p.regionWidth, ui.h / p.regionHeight) * 1.03f; kit.draw(p, c, ui.h / 2, p.regionWidth * k, p.regionHeight * k)
         kit.lit { kit.draw(kit.soft, c, foot + 5f * z, 17f, 17f, 0f, Ink.PAPER, .10f + .25f * burst); if (lit > .02f) for (i in 0 until 12) { val a = time * 30f + i * 30f; kit.draw(kit.fade, c + MathUtils.cosDeg(a) * 6f, foot + 5f * z + MathUtils.sinDeg(a) * 6f, 2.4f, 12f, a + 90f, Ink.GOLD, .22f * lit) } }
         guest(); crawlers(); for (h in hands.values) mitt(h); water(); bits.draw(); chill()
-        ui.cam.position.set(c, ui.h / 2, 0f); ui.cam.update(); b.projectionMatrix = ui.cam.combined; stamp(); hud(); bits.words(ui.px)
+        ui.cam.position.set(c, ui.h / 2, 0f); ui.cam.update(); b.projectionMatrix = ui.cam.combined; stamp(); if (!bare) hud(); bits.words(ui.px)
     }
     private fun guest() {
         val w = Rules.WIDE * z; val h = Rules.TALL * z; val y = foot + h / 2; val g = run.body; kit.draw(kit.soft, c, foot + .1f, w * 1.1f, 1.7f, 0f, Ink.NIGHT, .5f)
