@@ -42,9 +42,18 @@ def until(what, test, wait=25):
     fail(f"waited {wait} s for {what}; screen: {last('screen')!r}, run: {last('run')!r}")
 def screen(want, wait=25): until(f"screen {want}", lambda: last("screen") == f"screen {want}", wait); time.sleep(.25)
 def places(): return {n: (float(x), float(y)) for n, x, y in re.findall(r"([^|:]+):([\d.]+),([\d.]+)", last("places").removeprefix("places "))}
+def touches(): return sum(l.startswith("touch ") for l in list(lines))
 def press(name):
     if APP not in sh("dumpsys window | grep mCurrentFocus", ok=False): clear()
-    until(f"the button {name}", lambda: name in places(), 12); x, y = places()[name]; sh(f"input tap {round(x * W)} {round(y * H)}")
+    until(f"the button {name}", lambda: name in places(), 12); x, y = places()[name]
+    # (The game writes down every touch it gets. While windows change places a slow emulator may give one to nobody: only then the button is pressed again.)
+    for _ in range(4):
+        n = touches(); sh(f"input tap {round(x * W)} {round(y * H)}"); end = time.time() + 5
+        while time.time() < end:
+            if touches() > n: return
+            time.sleep(.05)
+        say(f"no touch reached the game for {name}")
+    fail(f"the game gets no touches (for the button {name})")
 def run():
     m = re.match(r"run (\d+) (\w+) shine (\d+) would (\w+) warm (\d+) washed (\d+) score (\d+)", last("run"))
     return m and dict(number=int(m[1]), phase=m[2], shine=int(m[3]), would=m[4], warm=int(m[5]), washed=int(m[6]), score=int(m[7]))
