@@ -191,14 +191,15 @@ if PART in ("", "play"):
     sh("wm size reset"); time.sleep(3)
     sh("settings put system font_scale 1.3"); time.sleep(2); fits("large-letters", 1080, 2400); sh("settings put system font_scale 1.0"); time.sleep(2)
 
-    start(3)
+    start(3); adb("logcat", "-G", "8M")  # (a log so long that what the game says is still in it after the monkey)
     print(sh(f"monkey -p {PKG} -s 7 --throttle 15 --pct-touch 45 --pct-motion 45 --pct-rotation 5 --pct-syskeys 0 --pct-appswitch 5 --ignore-security-exceptions 3000 2>&1 | tail -3"))
     sh("cmd statusbar collapse"); sh("input keyevent 4")  # the monkey sometimes leaves the shade of the system, or a dialog opened from it, over the game
     # Other apps on the emulator crash too, so keep every trace but judge only by this game's.
     crashes = adb("logcat", "-b", "crash", "-d"); (OUT / "crashes.txt").write_text(crashes, "utf-8")
     check(f"Process: {PKG}" not in crashes and f">>> {PKG} <<<" not in crashes, "the game never crashed"); print(adb("logcat", "-d", "-s", "Ppodeuk:W")[-300:])
-    # (The monkey may well have been to the settings and wiped the record there: what counts is that it can be read.)
-    s = state(); check(s["thing"] >= 1 and (s["left"] is None or 0 <= s["left"] <= s["cells"] == THINGS[(s["of"] - 1) % len(THINGS)][1]), f"and what it wrote down is still a thing: {s}")
+    # (The monkey may have been to the settings and wiped the record there, which the game then says. If not, nothing that was cleaned may be gone.)
+    wiped = "wiped" in adb("logcat", "-d", "-v", "raw", "-s", "ppodeuk:D").split()
+    s = state(); check(s["thing"] >= (1 if wiped else 3) and (s["left"] is None or 0 <= s["left"] <= s["cells"] == THINGS[(s["of"] - 1) % len(THINGS)][1]), f"and what it wrote down is still a thing: {s}{', begun anew' if wiped else ''}")
 
 if PART in ("", "shell"):
     # The first thing begins with three dusty places here, far from each other: a touch of the helping hand cleans one of them, and three finish it.

@@ -79,7 +79,7 @@ class Chores(number: Int = 1, log: String = "", private val from: String = "", p
  * The whole game: the studio's mark when it is opened, then the title in the bathroom, and from there to the thing to be cleaned: foam swells out of the bubble that was touched until it covers everything, and a cloth wipes it off the next screen.
  * From the title the cleaning is begun or gone on with, or a page is opened (the shelf, how to play, the settings, the credits), which grows out of its bubble; from the game back to the title.
  * `first` is the screen to begin on (the game, when tools/play.py asks for it). `page` is for drawing the title with a page open ("shelf", "how", "settings", "credits"), `foam` for drawing it with the foam so far (see [foam]).
- * `bars` is told whether the marks of the system's bars lie on something dark. `tell`, if given, is told which screen is up: "screen title -", "screen title settings", "screen play -".
+ * `bars` is told whether the marks of the system's bars lie on something dark. `tell`, if given, is told which screen is up: "screen title -", "screen title settings", "screen play -"; and "wiped" when the record is.
  */
 @Composable
 fun App(chores: Chores, sound: Sounds, taste: Taste, shop: Shop, ads: Ads, buy: () -> Unit, version: String, awake: Boolean = true, first: Screen = Screen.Logo,
@@ -128,7 +128,7 @@ fun App(chores: Chores, sound: Sounds, taste: Taste, shop: Shop, ads: Ads, buy: 
                 when (last) {
                     "shelf" -> Shelf(chores.cleaned, close)
                     "how" -> How(frozen, close)
-                    "settings" -> Settings(taste, shop, chores, version, buy, close)
+                    "settings" -> Settings(taste, shop, chores, version, buy, wipe = { chores.wipe(); tell?.invoke("wiped") }, close)
                     else -> Credits(version, close)
                 }
             }

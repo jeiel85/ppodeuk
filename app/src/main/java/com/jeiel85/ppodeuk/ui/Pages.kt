@@ -215,11 +215,11 @@ internal fun DrawScope.spray(at: Offset, reach: Float) { drawCircle(WATER.copy(a
 // ---------------------------------------------------------------- settings
 
 /**
- * The settings: sound and the shakes in the hand, what was cleaned, which can be wiped, and taking the ads away for good (`buy` opens Play's sheet).
+ * The settings: sound and the shakes in the hand, what was cleaned, which can be wiped (`wipe`), and taking the ads away for good (`buy` opens Play's sheet).
  * What is shown about the ads is what the shop knows: a price to buy at only when Play named one.
  */
 @Composable
-internal fun Settings(taste: Taste, shop: Shop, chores: Chores, version: String, buy: () -> Unit, close: () -> Unit) = Page("설정", close) {
+internal fun Settings(taste: Taste, shop: Shop, chores: Chores, version: String, buy: () -> Unit, wipe: () -> Unit, close: () -> Unit) = Page("설정", close) {
     var asking by remember { mutableStateOf(false) }; val scrub = chores.scrub; val begun = remember(scrub) { chores.begun }; val cleaned = chores.cleaned
     Plate { Toggle("소리", taste.sound) { taste.sound(it) }; HorizontalDivider(color = LINE); Toggle("진동", taste.feel) { taste.feel(it) } }
 
@@ -255,7 +255,7 @@ internal fun Settings(taste: Taste, shop: Shop, chores: Chores, version: String,
     if (asking) AlertDialog(
         onDismissRequest = { asking = false }, title = { Text("기록을 지울까요?") },
         text = { Text(if (cleaned > 0) "닦은 물건 ${cleaned}개가 모두 지워지고, 첫 물건부터 다시 닦아요." else "닦던 ${scrub.thing.name}에 먼지가 다시 쌓여요.") },
-        confirmButton = { TextButton({ asking = false; chores.wipe() }) { Text("지우기", color = HOT) } }, dismissButton = { TextButton({ asking = false }) { Text("닫기", color = INK) } }, containerColor = SHEET,
+        confirmButton = { TextButton({ asking = false; wipe() }) { Text("지우기", color = HOT) } }, dismissButton = { TextButton({ asking = false }) { Text("닫기", color = INK) } }, containerColor = SHEET,
     )
 }
 
