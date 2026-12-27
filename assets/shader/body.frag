@@ -1,7 +1,11 @@
 // A guest with what still lies on them. u_lay is as coarse as the rules are (48 by 60): red the dirt, green the stains, blue the crust (a half and more: there, and how much it still holds), alpha the suds.
 // All unevenness comes from u_grit (tools/tile.py).
 #ifdef GL_ES
+#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
+#else
+precision mediump float;
+#endif
 #endif
 varying vec4 v_color; varying vec2 v_texCoords;
 uniform sampler2D u_texture; uniform sampler2D u_lay; uniform sampler2D u_grit;
