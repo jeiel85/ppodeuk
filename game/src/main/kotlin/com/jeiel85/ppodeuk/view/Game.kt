@@ -64,7 +64,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
     private var placed = ""
     private var told = ""
     /** Pictures still to be got ready while the studio's mark is up, so that nothing stutters later. */
-    private val waiting = ArrayDeque(listOf("title", "logo", "bar", "chip", "tape", "slab", "note", "lump").flatMap { listOf(it) + if (it in listOf("title", "logo")) emptyList() else listOf(it + "_g") } + listOf("coin", "crust0", "crust1", "rolls", "flea", "suds", "splash") + List(4) { "scene$it" } + List(Guest.entries.size) { listOf("guest$it", "happy$it") }.flatten() + List(Towel.entries.size) { "towel$it" } + List(Trick.entries.size) { "trick$it" } + List(Gear.entries.size) { "gear$it" })
+    internal val waiting = ArrayDeque(listOf("title", "logo", "bar", "chip", "tape", "slab", "note", "lump").flatMap { listOf(it) + if (it in listOf("title", "logo")) emptyList() else listOf(it + "_g") } + listOf("coin", "crust0", "crust1", "rolls", "flea", "suds", "splash") + List(4) { "scene$it" } + List(Guest.entries.size) { listOf("guest$it", "happy$it") }.flatten() + List(Towel.entries.size) { "towel$it" } + List(Trick.entries.size) { "trick$it" } + List(Gear.entries.size) { "gear$it" })
 
     override fun create() {
         kit = Kit(); ears = Ears(host); ui = Ui(kit, ears); skin = Skin(); save = Save(host.read("save"))

@@ -7,6 +7,9 @@ import com.badlogic.gdx.utils.Disposable
 import kotlin.math.max
 import kotlin.math.min
 
+/** Every sound but the music. (All are read at the start: Android reads them in the background, and one that is not read yet stays silent.) */
+internal val SOUNDS = listOf("rub", "suds", "squeak0", "squeak1", "squeak2", "crack", "fall", "splash", "perfect", "good", "fair", "bad", "flea", "giggle", "coin", "seat", "quack", "great", "full", "chilly", "won", "lost", "over", "learn", "wrong", "button", "pop", "whoosh")
+
 /** Plays the sounds and the music, and shakes the hand, as far as the player wants them. */
 class Ears(private val host: Host) : Feel, Disposable {
     var sounds = true
@@ -18,7 +21,7 @@ class Ears(private val host: Host) : Feel, Disposable {
     private var name = ""
     private var level = 0f
 
-    init { for (f in listOf("rub", "suds", "squeak0", "squeak1", "squeak2", "crack", "fall", "splash", "perfect", "good", "fair", "bad", "flea", "giggle", "coin", "seat", "quack", "great", "full", "chilly", "won", "lost", "over", "learn", "wrong", "button", "pop", "whoosh")) get(f) }
+    init { SOUNDS.forEach(::get) }
     private fun get(n: String) = loaded.getOrPut(n) { Gdx.audio.newSound(Gdx.files.internal("sound/$n.ogg")) }
 
     override fun sound(name: String, volume: Float, pitch: Float) {
