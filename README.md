@@ -1,9 +1,9 @@
-# 뽀득 (가칭)
+# 뽀득
 
 먼지 쌓인 물건을 손가락으로 문질러 닦는 놀이입니다. 찻잔, 장화, 주전자… 스무 가지 물건이 차례로 나옵니다. 시간 제한·점수·실패가 없습니다.
 
 - 패키지: `com.jeiel85.ppodeuk` (디버그는 `.debug`)
-- 이름은 가칭입니다. Play에 올릴 이름과 패키지는 아직 정하지 않았고, 올린 적도 없습니다([docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md)). GitHub에는 소스만 있고 APK는 내지 않습니다.
+- 이름과 패키지는 2026-12-27에 정했습니다. Google Play에는 아직 올리지 않았습니다([docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md)). GitHub에는 소스만 있고 APK는 내지 않습니다.
 
 ![화면](docs/screens.jpg)
 
