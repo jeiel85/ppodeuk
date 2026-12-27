@@ -1,11 +1,15 @@
 package com.jeiel85.ppodeuk
 
+import com.jeiel85.ppodeuk.core.Breaks
 import com.jeiel85.ppodeuk.core.CLOTH
 import com.jeiel85.ppodeuk.core.PICTURES
 import com.jeiel85.ppodeuk.core.SIDE
 import com.jeiel85.ppodeuk.core.STAINS_FROM
 import com.jeiel85.ppodeuk.core.Scrub
 import com.jeiel85.ppodeuk.core.Thing
+import com.jeiel85.ppodeuk.ui.Chores
+import com.jeiel85.ppodeuk.ui.FLOATS
+import com.jeiel85.ppodeuk.ui.bubbles
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -130,6 +134,46 @@ class CoreTest {
                 wipe(scrub); passes++
                 if (!scrub.done && scrub.thing.own.any { scrub.grime[it] > 0 && scrub.wet[it] == 0 }) wet(scrub)
                 assertTrue("${scrub.thing.name}: pass $passes, ${scrub.left} left", passes < 40)
+            }
+        }
+    }
+
+    @Test fun `a full-screen ad comes after the first two things, and not again for a while`() {
+        val b = Breaks(); assertFalse(b.due(0)); b.finished(); assertFalse(b.due(500)); b.finished(); assertTrue(b.due(500)); b.shown(500); b.finished()
+        assertFalse(b.due(501)); assertFalse(b.due(649)); assertTrue(b.due(650))
+    }
+
+    @Test fun `what is in hand and what was cleaned are gone on with, whatever of them was written down`() {
+        var number = 0; var log = "?"; val keep = { n: Int, l: String -> number = n; log = l }
+        // Nothing done yet: there is nothing to go on with, not even once a stroke beside the thing was written down.
+        val c = Chores(keep = keep); assertFalse(c.begun); assertEquals(0, c.cleaned); assertEquals(1, c.number)
+        c.save(); assertEquals(1, number); assertFalse(Chores(number, log).begun)
+        // One place cleaned is enough, and it is there again.
+        c.scrub.help(); assertTrue(c.begun); c.save(); val back = Chores(number, log); assertTrue(back.begun); assertEquals(c.scrub.left, back.scrub.left); assertEquals(0, back.cleaned)
+        // Clean, it counts, before the next one is asked for and after; the next one has all of its dust.
+        while (!c.scrub.done) c.scrub.help(); c.save(); assertEquals(1, c.cleaned); assertTrue(Chores(number, log).scrub.done); assertEquals(1, Chores(number, log).cleaned)
+        c.next(); assertEquals(2, number); assertEquals("", log); assertEquals(2, c.number); assertEquals(1, c.cleaned); assertEquals(Scrub(Thing(2)).log, c.scrub.log); assertTrue(Chores(number, log).begun)
+        // As 0.1.0 wrote it down: the number, and a record that belongs to it or is not believed.
+        val old = Scrub(Thing(23)).also { wipe(it) }.log; val was = Chores(23, old); assertEquals(old, was.scrub.log); assertEquals(22, was.cleaned); assertEquals(Scrub(Thing(23)).log, Chores(23, "1;22;AAAA").scrub.log); assertEquals(1, Chores(0).number)
+    }
+
+    @Test fun `the record can be wiped, and everything is then as new`() {
+        var number = 0; var log = "?"; val c = Chores(9, Scrub(Thing(9)).also { wipe(it) }.log) { n, l -> number = n; log = l }
+        assertEquals(8, c.cleaned); c.wipe(); assertEquals(1, number); assertEquals("", log); assertEquals(1, c.number); assertEquals(0, c.cleaned); assertFalse(c.begun); assertEquals(Scrub(Thing(1)).log, c.scrub.log)
+        // With a first thing of its own (tools/play.py), that one is what is new, and only for the first.
+        val near = Scrub(Thing(1)).also { s -> repeat(5) { s.help() } }.log; val d = Chores(from = near); assertEquals(near, d.scrub.log); assertFalse(d.begun)
+        d.scrub.help(); assertTrue(d.begun); d.next(); assertEquals(Scrub(Thing(2)).log, d.scrub.log); d.wipe(); assertEquals(near, d.scrub.log); assertFalse(d.begun)
+    }
+
+    @Test fun `the bubbles of the menu keep clear of each other and of the edge in every room, and are large enough to touch`() {
+        // From a small window to a tablet, upright and on its side: the rooms the title gives them (ui/Title.kt).
+        for (w in 300..560 step 10) for (h in 196..760 step 6) {
+            val all = bubbles(w.toFloat(), h.toFloat()); assertEquals(5, all.size); val room = "$w x $h"
+            for ((k, a) in all.withIndex()) {
+                assertTrue("$room: bubble $k is ${a.size} across", a.size >= 44f); assertTrue("$room: the first is the largest", k == 0 || a.size < all[0].size)
+                assertTrue("$room: bubble $k is in the room", a.x - a.size / 2 >= FLOATS / 2 && a.x + a.size / 2 <= w - FLOATS / 2 && a.y - a.size / 2 >= FLOATS && a.y + a.size / 2 <= h - FLOATS)
+                // The squares around two bubbles have a side between them even when one floats up and the other down.
+                for (b in all.drop(k + 1)) { val reach = (a.size + b.size) / 2; assertTrue("$room: bubble $k at ${a.x}, ${a.y} and one at ${b.x}, ${b.y}", kotlin.math.abs(a.x - b.x) >= reach + FLOATS || kotlin.math.abs(a.y - b.y) >= reach + FLOATS * 2) }
             }
         }
     }

@@ -6,7 +6,9 @@ concurrency: { group: check, cancel-in-progress: true }
 jobs:
   play:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The two parts of tools/play.py do not need each other: they run side by side, each on an emulator of its own.
+    strategy: { fail-fast: false, matrix: { part: [play, shell] } }
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -30,7 +32,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: python3 -u tools/play.py app/build/outputs/apk/debug/app-debug.apk /tmp/release.apk out || (adb logcat -d -t 1500 > out/log.txt; exit 1)
+          script: python3 -u tools/play.py app/build/outputs/apk/debug/app-debug.apk /tmp/release.apk out ${{ matrix.part }} || (adb logcat -d -t 1500 > out/log.txt; exit 1)
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: screens, path: out, retention-days: 7 }
+        with: { name: "screens-${{ matrix.part }}", path: out, retention-days: 7 }

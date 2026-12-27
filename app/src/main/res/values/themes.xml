@@ -1,1 +1,4 @@
-<resources><style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar"/></resources>
+<resources>
+  <!-- The night blue of the studio's mark (ui/Logo.kt): what the system shows while the game starts runs into it without a white flash. -->
+  <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">#20263A</item></style>
+</resources>
