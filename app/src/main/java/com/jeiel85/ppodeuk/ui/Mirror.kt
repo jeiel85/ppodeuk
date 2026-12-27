@@ -17,6 +17,9 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -36,11 +39,14 @@ import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.jeiel85.ppodeuk.R
 import kotlin.math.hypot
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 /** The picture of the mirror (tools/art.py), how high it is for its width, and where the glass lies in it. Everything on the glass is measured in the picture's own points, from the glass's top left corner. */
@@ -59,9 +65,7 @@ private class Wipe(val wide: Float, x0: Int, y0: Int, x1: Int, y1: Int, x2: Int,
     val points = List(33) { at(it / 32f) }
     val length = points.zipWithNext { a, b -> hypot(b.x - a.x, b.y - a.y) }.sum()
     var before = 0f
-    /** The stroke as far as it is drawn, from 0 to 1. */
-    fun path(t: Float) = Path().apply { moveTo(from.x, from.y); if (t >= 1f) quadraticTo(past.x, past.y, to.x, to.y) else for (k in 1..32) lineTo(at(t * k / 32).x, at(t * k / 32).y) }
-    val whole by lazy { path(1f) }
+    val whole by lazy { Path().apply { moveTo(from.x, from.y); quadraticTo(past.x, past.y, to.x, to.y) } }
 }
 /** The name, 뽀득, as it is wiped: stroke after stroke, in the order they are written. */
 private val NAME = listOf(
@@ -73,8 +77,8 @@ private val NAME = listOf(
 ).also { var far = 0f; for (w in it) { w.before = far; far += w.length } }
 private val WHOLE = NAME.last().let { it.before + it.length }
 
-/** A bead of water at the edge of a stroke: it stands there once the cloth has gone `after` far. */
-private class Bead(val at: Offset, val size: Float, val after: Float)
+/** A bead of water at the edge of a stroke. */
+private class Bead(val at: Offset, val size: Float)
 private val BEADS by lazy {
     val random = Random(5)
     buildList {
@@ -85,7 +89,7 @@ private val BEADS by lazy {
                 val a = w.at(t); val b = w.at(t + .001f); val far = hypot(b.x - a.x, b.y - a.y).coerceAtLeast(1e-4f)
                 val at = a + Offset(-(b.y - a.y) / far, (b.x - a.x) / far) * (out * side)
                 val free = NAME.all { o -> o === w || o.points.all { hypot(it.x - at.x, it.y - at.y) > o.wide / 2 + size } }
-                if (!skip && free && at.x in 16f..GLASS.width - 16 && at.y in 16f..GLASS.height - 16) add(Bead(at, size, w.before + w.length * t))
+                if (!skip && free && at.x in 16f..GLASS.width - 16 && at.y in 16f..GLASS.height - 16) add(Bead(at, size))
             }
         }
     }
@@ -182,15 +186,53 @@ internal fun Mirror(wide: Dp, modifier: Modifier = Modifier, sound: Sounds? = nu
                     } finally { steam.finger = null; steam.frame++ }
                 }
             }),
-    ) { Canvas(Modifier.fillMaxSize()) { if (steam.frame >= 0) mirror(picture, steam) } }
+    ) {
+        val kept = remember { Kept() }
+        Canvas(Modifier.fillMaxSize()) { if (steam.frame >= 0) mirror(picture, steam, kept) }
+    }
+}
+
+/**
+ * What stands on the glass for good, as pictures: the clear glass, and the name wiped into the steam. Its broad strokes are drawn once and not anew for every drop that runs: that is much work, whichever part of the phone does it
+ * (and it brought the emulator down after half a minute). `shown` is the name as far as the cloth has come: wherever it goes, it lays the finished picture bare.
+ */
+private class Kept {
+    lateinit var clear: ImageBitmap; private set
+    lateinit var name: ImageBitmap; private set
+    private var shown: Bitmap? = null; private var brush: android.graphics.Paint? = null; private var upTo = 0f; private var side = 0
+    /** Makes them for a mirror on which a point of its picture is `s` large (not at all if they are that already). */
+    fun make(s: Float) {
+        val wide = (GLASS.width * s).roundToInt().coerceAtLeast(1); if (wide == side) return
+        side = wide; val high = (GLASS.height * s).roundToInt().coerceAtLeast(1); val size = Size(wide.toFloat(), high.toFloat()); val scope = CanvasDrawScope(); val one = Density(1f)
+        clear = ImageBitmap(wide, high).also { scope.draw(one, LayoutDirection.Ltr, Canvas(it), size) { scale(s, s, Offset.Zero) { clearGlass() } } }
+        name = ImageBitmap(wide, high).also { scope.draw(one, LayoutDirection.Ltr, Canvas(it), size) { scale(s, s, Offset.Zero) { named() } } }
+        shown = null; upTo = 0f
+    }
+    /** The name as the cloth has wiped it, having gone so far along its strokes. */
+    fun name(gone: Float): ImageBitmap {
+        if (gone >= WHOLE) { shown = null; brush = null; return name }
+        val s = side / GLASS.width; val to = shown ?: Bitmap.createBitmap(name.width, name.height, Bitmap.Config.ARGB_8888).also { shown = it; upTo = 0f }
+        val paint = brush ?: android.graphics.Paint().apply {
+            isAntiAlias = true; style = android.graphics.Paint.Style.STROKE; strokeCap = android.graphics.Paint.Cap.ROUND
+            shader = android.graphics.BitmapShader(name.asAndroidBitmap(), android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP)
+        }.also { brush = it }
+        val canvas = android.graphics.Canvas(to)
+        for (w in NAME) {
+            val from = ((upTo - w.before) / w.length).coerceIn(0f, 1f); val end = ((gone - w.before) / w.length).coerceIn(0f, 1f); if (end <= from) continue
+            // (As wide as the stroke with the water it pushes aside and the beads that stay there.)
+            paint.strokeWidth = (w.wide + 34) * s; val steps = ((end - from) * 24).toInt() + 1; var a = w.at(from)
+            for (k in 1..steps) { val b = w.at(from + (end - from) * k / steps); canvas.drawLine(a.x * s, a.y * s, b.x * s, b.y * s, paint); a = b }
+        }
+        upTo = gone; return to.asImageBitmap()
+    }
 }
 
 private val DEEP = Color(0xFF0B4D60)
 private val LIGHTER = Color(0xFF1E7F8D)
 
 /** The mirror, as wide as the canvas. */
-private fun DrawScope.mirror(picture: ImageBitmap, steam: Steam) {
-    val s = size.width / WIDE
+private fun DrawScope.mirror(picture: ImageBitmap, steam: Steam, kept: Kept) {
+    val s = size.width / WIDE; kept.make(s)
     scale(s, s, Offset.Zero) {
         // The shadow it throws on the wall.
         for (k in 0..9) drawRoundRect(Color(0xFF1C6B4A).copy(alpha = .032f), Offset(9f - k * 2, 16f + k), Size(WIDE - 18 + k * 4, 532f + k * 2), CornerRadius(92f + k))
@@ -199,26 +241,20 @@ private fun DrawScope.mirror(picture: ImageBitmap, steam: Steam) {
     scale(s, s, Offset.Zero) {
         translate(GLASS.left, GLASS.top) {
             val glass = Path().apply { addRoundRect(RoundRect(Rect(0f, 0f, GLASS.width, GLASS.height).deflate(2f), CornerRadius(74f))) }
-            val name = NAME.mapNotNull { w -> val t = (steam.gone - w.before) / w.length; if (t <= 0f) null else w to if (t >= 1f) w.whole else w.path(t) }
             clipPath(glass) {
-                // Water pushed aside by the cloth: a pale rim round every stroke.
-                for ((w, path) in name) drawPath(path, Color.White.copy(alpha = .30f), style = line(w.wide + 24))
-                for ((w, path) in name) drawPath(path, Color.White.copy(alpha = .92f), style = line(w.wide + 11))
-                val round = steam.since % AGAIN
-                if (name.isNotEmpty() || steam.rubbed) drawIntoCanvas { canvas ->
-                    // The clear glass, and of it only what has been wiped.
-                    val all = Rect(0f, 0f, GLASS.width, GLASS.height)
-                    canvas.saveLayer(all, Paint()); clearGlass(); canvas.saveLayer(all, Paint().apply { blendMode = BlendMode.DstIn })
-                    for ((w, path) in name) drawPath(path, Color.Black.copy(alpha = .55f), style = line(w.wide + 4))
-                    for ((w, path) in name) drawPath(path, Color.Black, style = line(w.wide))
-                    if (steam.rubbed) drawImage(steam.image, IntOffset.Zero, IntSize(ACROSS, DOWN), IntOffset.Zero, IntSize((ACROSS * PATCH).toInt(), (DOWN * PATCH).toInt()), filterQuality = FilterQuality.Medium)
-                    if (steam.written) for (r in RUNS) if (round > r.after) {
-                        val y = down(r, round); val left = 1 - ((round - r.after - r.takes) / 3f).coerceIn(0f, 1f)
-                        drawLine(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .15f * left), Color.Black.copy(alpha = .7f * left)), r.from, y.coerceAtLeast(r.from + 1)), Offset(r.x, r.from - 20), Offset(r.x, y), 9f, StrokeCap.Round)
-                    }
+                val whole = IntSize(GLASS.width.roundToInt(), GLASS.height.roundToInt()); val round = steam.since % AGAIN
+                // Where a finger has wiped there is the clear glass.
+                if (steam.rubbed) drawIntoCanvas { canvas ->
+                    val all = Rect(0f, 0f, GLASS.width, GLASS.height); canvas.saveLayer(all, Paint()); drawImage(kept.clear, dstSize = whole)
+                    canvas.saveLayer(all, Paint().apply { blendMode = BlendMode.DstIn })
+                    drawImage(steam.image, IntOffset.Zero, IntSize(ACROSS, DOWN), IntOffset.Zero, IntSize((ACROSS * PATCH).toInt(), (DOWN * PATCH).toInt()), filterQuality = FilterQuality.Medium)
                     canvas.restore(); canvas.restore()
                 }
-                for (b in BEADS) if (steam.gone > b.after) bead(b.at, b.size)
+                if (steam.written) for (r in RUNS) if (round > r.after) {
+                    val y = down(r, round); val left = 1 - ((round - r.after - r.takes) / 3f).coerceIn(0f, 1f)
+                    drawLine(Brush.verticalGradient(listOf(TRACK.copy(alpha = .15f * left), TRACK.copy(alpha = .7f * left)), r.from, y.coerceAtLeast(r.from + 1)), Offset(r.x, r.from - 20), Offset(r.x, y), 9f, StrokeCap.Round)
+                }
+                if (steam.gone > 0f) drawImage(kept.name(steam.gone), dstSize = whole)
                 if (steam.written) for (r in RUNS) if (round in r.after..r.after + r.takes) bead(Offset(r.x, down(r, round)), 8f)
                 if (!steam.written && steam.gone > 0f) NAME.lastOrNull { it.before <= steam.gone }?.let { cloth(it.at(((steam.gone - it.before) / it.length).coerceIn(0f, 1f)), 124f, -10f, 1f) }
                 steam.finger?.let { cloth(it, 124f, 8f, .96f) }
@@ -226,6 +262,20 @@ private fun DrawScope.mirror(picture: ImageBitmap, steam: Steam) {
         }
     }
 }
+/** The whole name wiped into the steam: water pushed aside by the cloth as a pale rim round every stroke, the clear glass inside, and the beads at its edges. */
+private fun DrawScope.named() {
+    for (w in NAME) drawPath(w.whole, Color.White.copy(alpha = .30f), style = line(w.wide + 24))
+    for (w in NAME) drawPath(w.whole, Color.White.copy(alpha = .92f), style = line(w.wide + 11))
+    drawIntoCanvas { canvas ->
+        val all = Rect(0f, 0f, GLASS.width, GLASS.height); canvas.saveLayer(all, Paint()); clearGlass(); canvas.saveLayer(all, Paint().apply { blendMode = BlendMode.DstIn })
+        for (w in NAME) drawPath(w.whole, Color.Black.copy(alpha = .55f), style = line(w.wide + 4))
+        for (w in NAME) drawPath(w.whole, Color.Black, style = line(w.wide))
+        canvas.restore(); canvas.restore()
+    }
+    for (b in BEADS) bead(b.at, b.size)
+}
+/** What is seen of the clear glass where a drop has run. */
+private val TRACK = Color(0xFF17697A)
 private fun line(wide: Float) = Stroke(wide, cap = StrokeCap.Round, join = StrokeJoin.Round)
 /** How far down a running drop is: it goes in three spurts, resting between them. */
 private fun down(r: Run, round: Float): Float { val t = ((round - r.after) / r.takes).coerceIn(0f, 1f) * 3; val k = t.toInt().coerceAtMost(2); val f = ((t - k) * 1.5f).coerceAtMost(1f); return r.from + (r.to - r.from) * (k + f * f * (3 - 2 * f)) / 3 }

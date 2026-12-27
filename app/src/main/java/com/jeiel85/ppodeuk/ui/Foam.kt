@@ -12,11 +12,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -72,14 +70,13 @@ internal fun DrawScope.foam(t: Float, from: Offset, first: Float, brush: Brush) 
     val rows = (h / (w * .36f)).toInt().coerceIn(3, 6); val step = h / rows; val wide = step * 1.35f
     val turns = buildList { for (k in 0 until rows) { val y = step * (k + .5f); val out = wide * .3f; if (k % 2 == 0) { add(Offset(-out, y + step * .12f)); add(Offset(w + out, y - step * .12f)) } else { add(Offset(w + out, y + step * .12f)); add(Offset(-out, y - step * .12f)) } } }
     var left = turns.zipWithNext { a, b -> hypot(b.x - a.x, b.y - a.y) }.sum() * (t - 1f); var tip = turns[0]
-    val path = Path().apply {
-        moveTo(tip.x, tip.y)
-        for ((a, b) in turns.zipWithNext()) { val far = hypot(b.x - a.x, b.y - a.y); if (left <= 0f) break; tip = a + (b - a) * (left / far).coerceAtMost(1f); lineTo(tip.x, tip.y); left -= far }
-    }
+    // (The strokes meet beyond the sides of the screen: each is a line of its own.)
+    val wiped = buildList { for ((a, b) in turns.zipWithNext()) { val far = hypot(b.x - a.x, b.y - a.y); if (left <= 0f) break; tip = a + (b - a) * (left / far).coerceAtMost(1f); add(a to tip); left -= far } }
     drawIntoCanvas { canvas ->
         canvas.saveLayer(Rect(0f, 0f, w, h), Paint()); drawRect(brush)
-        drawPath(path, Color.Black.copy(alpha = .5f), style = Stroke(wide * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.DstOut)
-        drawPath(path, Color.Black, style = Stroke(wide, cap = StrokeCap.Round, join = StrokeJoin.Round), blendMode = BlendMode.DstOut); canvas.restore()
+        for ((a, b) in wiped) drawLine(Color.Black.copy(alpha = .5f), a, b, wide * 1.1f, StrokeCap.Round, blendMode = BlendMode.DstOut)
+        for ((a, b) in wiped) drawLine(Color.Black, a, b, wide, StrokeCap.Round, blendMode = BlendMode.DstOut)
+        canvas.restore()
     }
     cloth(tip, max(wide * .8f, 96.dp.toPx()), -8f, 1f)
 }
