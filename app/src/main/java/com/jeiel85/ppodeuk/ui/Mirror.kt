@@ -206,7 +206,8 @@ private class Kept {
         side = wide; val high = (GLASS.height * s).roundToInt().coerceAtLeast(1); val size = Size(wide.toFloat(), high.toFloat()); val scope = CanvasDrawScope(); val one = Density(1f)
         clear = ImageBitmap(wide, high).also { scope.draw(one, LayoutDirection.Ltr, Canvas(it), size) { scale(s, s, Offset.Zero) { clearGlass() } } }
         name = ImageBitmap(wide, high).also { scope.draw(one, LayoutDirection.Ltr, Canvas(it), size) { scale(s, s, Offset.Zero) { named() } } }
-        shown = null; upTo = 0f
+        // (What was shown was of another size: with the screen turned while the name is being written, it is laid bare anew.)
+        shown = null; brush = null; upTo = 0f
     }
     /** The name as the cloth has wiped it, having gone so far along its strokes. */
     fun name(gone: Float): ImageBitmap {
