@@ -70,7 +70,8 @@ internal fun monkey(seed: Int, minutes: Float, save: String, wide: Int, tall: In
                     }
                 }
             } catch (e: Throwable) { println("BROKEN at %.1f s, seed $seed, ${game.place} ${game.over}: $e".format(t)); done.forEach { println("  $it") }; throw e }
-            println("whole after ${minutes.toInt()} minutes, seed $seed; seen ${seen.joinToString(" ")}; pressed ${pressed.entries.joinToString(", ") { "${it.key} ${it.value}" }}"); buffer.dispose(); Gdx.app.exit()
+            check(game.kit.sheets <= 12) { "the letters lie on ${game.kit.sheets} pictures" }
+            println("whole after ${minutes.toInt()} minutes, seed $seed; letters on ${game.kit.sheets} pictures; seen ${seen.joinToString(" ")}; pressed ${pressed.entries.joinToString(", ") { "${it.key} ${it.value}" }}"); buffer.dispose(); Gdx.app.exit()
         }
     }, config)
 }
