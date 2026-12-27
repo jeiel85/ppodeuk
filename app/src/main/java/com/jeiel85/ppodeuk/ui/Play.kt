@@ -201,7 +201,6 @@ private fun Bench(
                         try {
                             while (!scrub.done && ready) {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (!change.pressed) break
                                 val to = change.position; val far = hypot(to.x - at.x, to.y - at.y) * scale
                                 if (far > 0f) {
                                     // A touch for every half cell the cloth moves (the spray puffs less often), however fast or slow the hand.
@@ -211,6 +210,8 @@ private fun Bench(
                                     carry = far - (along - step)
                                     state.turn = Math.toDegrees(atan2(to.y - at.y, to.x - at.x).toDouble()).toFloat(); at = to; state.held = to
                                 }
+                                // (Where the finger is lifted counts too: a slow phone may tell of the last stretch of a quick stroke only then.)
+                                if (!change.pressed) break
                                 change.consume()
                             }
                         } finally { state.held = null; frame++; settle() }  // drawn once more without the cloth, also when nothing else moves
