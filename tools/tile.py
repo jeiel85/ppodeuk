@@ -1,6 +1,6 @@
 """Fires everything that is not a figure: glazed tiles behind words and buttons (nearly white, coloured in the game, with their highlights apart so that those stay white), the tiled wall, the name of the game, and the grain that the dirt, the crust and the suds are made of (see assets/shader/body.frag).
 
-python tools/tile.py [plates|logo|wall|grit]
+python tools/tile.py [plates|logo|wall|grit|foam]   (foam needs what tools/art.py makes)
 """
 import sys
 from pathlib import Path
@@ -35,6 +35,16 @@ def wall():
         for i in range(n): d = np.clip(e - 3.2, 0, None); wave = gaussian_filter(rng.standard_normal((s, s)), 14) * 26; diff, spec = light(dome(d, 9) * .8 + wave + (x * rng.normal(0, .016) + y * rng.normal(0, .016)), 1); col = np.array([169, 214, 203.]) * rng.uniform(.93, 1.04) + rng.normal(0, 3, 3); c = col * (.62 + .42 * diff)[..., None] + (np.clip(spec - .965, 0, 1) / .035)[..., None] ** 2.4 * 150; g = np.clip((3.6 - e) * .8, 0, 1)[..., None]; rgb[j * s:(j + 1) * s, i * s:(i + 1) * s] = c * (1 - g) + np.array([136, 150, 144.]) * g
     Image.fromarray(rgb.clip(0, 255).astype(np.uint8), "RGB").resize((512, 512), Image.LANCZOS).save(OUT / "wall.png", optimize=True); print("wall", (OUT / "wall.png").stat().st_size // 1024, "KB")
 
+def foam():
+    """Lather without end: patches out of the middle of the drawn suds (assets/gfx/suds.png), laid over one another until nothing repeats. The heap's own light and shade is taken out first."""
+    n = 512; px = np.asarray(Image.open(OUT / "suds.png").convert("RGBA")).astype(float); a = px[..., 3] > 250
+    from scipy.ndimage import binary_erosion
+    r = 34; mid = binary_erosion(a, iterations=r + 2); mid[:int(px.shape[0] * .36)] = False; ys, xs = np.nonzero(mid); flat = px[..., :3] - np.stack([gaussian_filter(px[..., k] * a, 14) / np.maximum(gaussian_filter(a.astype(float), 14), .01) for k in range(3)], -1)
+    out = np.zeros((n, n, 3)); yy, xx = np.mgrid[-r:r + 1, -r:r + 1]; d = np.hypot(xx, yy); w0 = np.clip((r - d) / 9, 0, 1)[..., None]
+    for _ in range(1500):
+        k = rng.integers(len(ys)); q = flat[ys[k] - r:ys[k] + r + 1, xs[k] - r:xs[k] + r + 1]; q = q[:, ::-1] if rng.random() < .5 else q; cy, cx = rng.integers(0, n, 2); iy, ix = (yy + cy) % n, (xx + cx) % n; out[iy, ix] = out[iy, ix] * (1 - w0) + q * w0
+    out = np.array([236, 243, 246]) + out * 1.25; Image.fromarray(out.clip(0, 255).astype(np.uint8), "RGB").save(OUT / "foam.png", optimize=True); print("foam", (OUT / "foam.png").stat().st_size // 1024, "KB")
+
 def grit():
     """What the shader takes its unevenness from; repeats. Red: a fine grain; green: bubbles, high in their middles; blue: slow blots; alpha: how near a crack is."""
     n = 512
@@ -64,5 +74,5 @@ def logo():
 
 if __name__ == "__main__":
     only = sys.argv[1:]
-    for f in (plates, wall, grit, logo):
+    for f in (plates, wall, grit, logo, foam):
         if not only or f.__name__ in only: f()

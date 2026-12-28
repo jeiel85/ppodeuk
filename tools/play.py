@@ -46,6 +46,11 @@ def touches(): return sum(l.startswith("touch ") for l in list(lines))
 def press(name):
     if APP not in sh("dumpsys window | grep mCurrentFocus", ok=False): clear()
     until(f"the button {name}", lambda: name in places(), 12); x, y = places()[name]
+    # (Cards slide in: a finger goes for one when it has come to rest, not for where it was a moment ago.)
+    still = time.time(); end = still + 6
+    while time.time() < end and time.time() - still < .7:
+        time.sleep(.1); now = places().get(name, (x, y))
+        if now != (x, y): x, y = now; still = time.time()
     # (The game writes down every touch it gets. While windows change places a slow emulator may give one to nobody: only then the button is pressed again.)
     for _ in range(4):
         n = touches(); sh(f"input tap {round(x * W)} {round(y * H)}"); end = time.time() + 5

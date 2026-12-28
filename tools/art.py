@@ -29,11 +29,20 @@ def cells(sheet):
 def smaller(c, size): f = size / max(c.size); return c.resize((max(1, round(c.width * f)), max(1, round(c.height * f))), Image.LANCZOS)
 def six(sheet, names, size):
     """The six things of a sheet, each to its longest side."""
-    for c, name in zip(cells(sheet), names): save(smaller(c, size), name)
+    for c, name in zip(cells(sheet), names): save(smaller(water(c) if name in ("splash", "suds") else c, size), name)
+def water(c):
+    """Clear things show the ground through themselves, not only at their edges: there red and blue go no further than green."""
+    px = np.asarray(c).astype(np.float32).copy(); g = px[..., 1]; px[..., 0] = np.minimum(px[..., 0], g + 4); px[..., 2] = np.minimum(px[..., 2], g + 14); return Image.fromarray(px.astype(np.uint8), "RGBA")
+def alone(c):
+    """Without the bits of a neighbour that reach over the middle."""
+    marks, n = label(c[..., 3] > 0); sizes = np.bincount(marks.ravel()); sizes[0] = 0; xs = np.indices(marks.shape)[1]
+    for m in range(1, n + 1):
+        if sizes[m] < sizes.max() * .02 and (at := xs[marks == m]).size and (at.min() < c.shape[1] * .04 or at.max() > c.shape[1] * .96): c[marks == m] = 0
+    return c
 def several(sheet, names, size):
     """One thing, or two side by side."""
     q = clear(sheet); w = q.shape[1] // len(names)
-    for k, name in enumerate(names): c = q[:, k * w:(k + 1) * w]; yy, xx = np.where(c[..., 3] > 40); save(smaller(Image.fromarray(c[yy.min():yy.max() + 1, xx.min():xx.max() + 1], "RGBA"), size), name)
+    for k, name in enumerate(names): c = alone(q[:, k * w:(k + 1) * w].copy()); yy, xx = np.where(c[..., 3] > 40); save(smaller(Image.fromarray(c[yy.min():yy.max() + 1, xx.min():xx.max() + 1], "RGBA"), size), name)
 
 WHITE, MINT, COBALT, BRICK, YOLK, GREEN, CLAY, BLACK = (246, 245, 238), (169, 214, 203), (31, 78, 140), (200, 69, 47), (242, 181, 58), (46, 122, 104), (150, 104, 66), (40, 38, 42)
 GUESTS = ["pig", "dog", "cat", "tortoise", "raccoon", "hippo", "goblin", "octopus", "tiger", "stone", "whale", "dragon"]

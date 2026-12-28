@@ -32,6 +32,7 @@ class Skin : Disposable {
     val shapes: List<Shape>
     private val shader = ShaderProgram(Gdx.files.internal("shader/body.vert"), Gdx.files.internal("shader/body.frag")).also { check(it.isCompiled) { it.log } }
     private val grit = Texture(Gdx.files.internal("gfx/grit.png"), true).also { it.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear); it.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat) }
+    private val lather = Texture(Gdx.files.internal("gfx/foam.png"), true).also { it.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear); it.setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat) }
     private val map = Pixmap(Rules.COLS, Rules.ROWS, Pixmap.Format.RGBA8888); private val lay = Texture(map).also { it.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
     private var of: Body? = null; private var seen = -1; private val near = IntArray(Rules.COLS * Rules.ROWS)
     /** Suds on their way down after the rinse. */
@@ -48,11 +49,11 @@ class Skin : Disposable {
         p.flip(); lay.draw(map, 0, 0)
     }
     fun draw(kit: Kit, b: Body, x: Float, y: Float, w: Float, h: Float, turn: Float, flash: Float, hint: Float = 0f) {
-        fill(b); val s = kit.batch; s.flush(); s.shader = shader; grit.bind(2); lay.bind(1); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
-        shader.setUniformi("u_lay", 1); shader.setUniformi("u_grit", 2); shader.setUniformf("u_flash", flash); shader.setUniformf("u_slide", (1 - running) * if (running > 0f) .5f else 0f); shader.setUniformf("u_hint", hint); shader.setUniformf("u_moss", if (b.guest in MOSSY) 1f else .12f)
+        fill(b); val s = kit.batch; s.flush(); s.shader = shader; lather.bind(3); grit.bind(2); lay.bind(1); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        shader.setUniformi("u_lay", 1); shader.setUniformi("u_grit", 2); shader.setUniformi("u_foam", 3); shader.setUniformf("u_flash", flash); shader.setUniformf("u_slide", (1 - running) * if (running > 0f) .5f else 0f); shader.setUniformf("u_hint", hint); shader.setUniformf("u_moss", if (b.guest in MOSSY) 1f else .12f)
         val c = STAINS[b.guest] ?: SOOT; shader.setUniformf("u_stain", c.r, c.g, c.b); kit.draw(kit.picture("guest${b.guest.ordinal}"), x, y, w, h, turn); s.flush(); s.shader = null
     }
-    override fun dispose() { shader.dispose(); grit.dispose(); lay.dispose(); map.dispose() }
+    override fun dispose() { shader.dispose(); grit.dispose(); lather.dispose(); lay.dispose(); map.dispose() }
     private companion object { val MOSSY = listOf(Guest.TORTOISE, Guest.STONE, Guest.TIGER, Guest.DRAGON); val SOOT = Color.valueOf("26201D"); val STAINS = mapOf(Guest.PIG to Color.valueOf("4A2A17"), Guest.CAT to Color.valueOf("8E3A16"), Guest.DOG to Color.valueOf("4A3A20"), Guest.HIPPO to Color.valueOf("2F3B1C"), Guest.WHALE to Color.valueOf("1E3A2C"), Guest.DRAGON to Color.valueOf("4B1E12")) }
 }
 
@@ -126,7 +127,7 @@ class Bath(private val kit: Kit, private val ui: Ui, private val feel: Feel, pri
         for (e in run.events) when (e) {
             is Event.Seat -> { seated = 0f; shine = 0f; flash = 9f; feel.sound("seat", .6f); if (e.guest.boss) { shout = "${Words.name(e.guest)}${if ((Words.name(e.guest).last() - '가') % 28 != 0) "이" else "가"} 왔어요"; shoutAgo = 0f; shake = .7f; feel.knock(60, .6f) } }
             is Event.Piece -> { val big = sqrt(e.size.toFloat()) * Rules.CELL * z; val x = sx(e.x); val y = sy(e.y); feel.sound(if (e.size > 26) "fall" else "crack", .7f, 1.25f - min(.45f, e.size * .008f)); feel.knock(18, .5f); shake = max(shake, .22f); bits.thing("crust${e.size % 2}", x, y, MathUtils.random(-2.4f, 2.4f), 3.5f, big * 1.25f, 1.2f, MathUtils.random(-260f, 260f)); bits.splinters(x, y, 5, 7f, Ink.MUD, 1.2f); bits.dust(x, y, 3, 3f, Ink.MUD, 1f) }
-            is Event.Caught -> { feel.sound("flea", .8f); feel.sound("coin", .5f); bits.word("톡!", sx(e.x), sy(e.y) + .5f, .6f, Ink.GOLD, .7f); bits.thing("flea", sx(e.x), sy(e.y), MathUtils.random(-4f, 4f), 9f, .6f * z, 1f, 700f); bits.coins(sx(e.x), sy(e.y), 2) }
+            is Event.Caught -> { feel.sound("flea", .8f); feel.sound("coin", .5f); bits.word("톡!", sx(e.x), sy(e.y) + .5f, .6f, Ink.PAPER, .7f); bits.thing("flea", sx(e.x), sy(e.y), MathUtils.random(-4f, 4f), 9f, .6f * z, 1f, 700f); bits.coins(sx(e.x), sy(e.y), 2) }
             is Event.Giggle -> { wobble = 1f; feel.sound("giggle", .9f); feel.knock(90, .5f); bits.word("간지러워!", sx(e.x), sy(e.y) + .8f, .62f, Ink.RED, 1f); bits.dust(sx(e.x), sy(e.y), 12, 9f, Ink.PAPER, 1.6f); caption("tickle2", "간지럼 타는 곳은 살살 닦아요") }
             is Event.Nearly -> { if (e.step == 2) feel.sound("pop", .5f, 1.2f) else if (e.step == 3) { feel.sound("full", .5f); flash = 0f } }
             is Event.Rinsed -> { if (e.mark == Mark.PERFECT) shiny(run.body.guest); rinsed = 0f; last = e.mark; gain = e.gain; fast = e.fast; hands.clear(); skin.rinse(run.body); feel.sound("splash", .9f); feel.knock(40, .6f); shake = max(shake, .4f); bits.dust(c, foot + 6f * z, 16, 12f, Ink.PAPER, 2.2f) }
@@ -180,9 +181,9 @@ class Bath(private val kit: Kit, private val ui: Ui, private val feel: Feel, pri
     private fun chill() { if (cold < .01f) return; val a = cold * (.40f + .12f * sin(time * 5f)); kit.batch.setColor(Ink.COLD.r, Ink.COLD.g, Ink.COLD.b, a); kit.batch.draw(kit.fade, 0f, ui.h - 5f, ui.w, 5f); kit.batch.draw(kit.fade, 0f, 5f, ui.w, -5f); for (s in intArrayOf(0, 1)) kit.draw(kit.soft, s * ui.w, ui.h / 2, 5f, ui.h * 1.2f, 0f, Ink.COLD, a) }
     private fun stamp() {
         if (rinsed > .36f && rinsed < 1.3f && run.phase != Phase.WASH && run.phase != Phase.LOST) { val t = (rinsed - .36f) / .94f; val k = if (t < .10f) 2.2f - t * 12f else 1f; val y = foot + 3.1f * z; val (s, col) = when (last) { Mark.PERFECT -> "뽀득!" to Ink.RED; Mark.GOOD -> "깨끗!" to Ink.GREEN; Mark.FAIR -> "그럭저럭" to Ink.BLUE; Mark.BAD -> "아직 더러워요" to Ink.DARK }
-            val w = (if (last == Mark.PERFECT) 7f else 6f) * k; ui.tile("tape", c, y, w, w * .30f, col, min(1f, t * 14f), -4f); ui.title(s, c, y + .04f, w * .19f, Ink.PAPER, shade = Ink.NIGHT); if (gain > 0) ui.title("+%,d".format(gain), c, y - w * .22f, .62f, Ink.GOLD, shade = Ink.NIGHT); if (fast) ui.title("빨라요!", c + 2.6f, y + w * .21f, .5f, Ink.GOLD, shade = Ink.NIGHT); if (run.row > 1 && last == Mark.PERFECT) ui.title("${run.row}번 이어서 ×${run.times}", c, y - w * .22f - .72f, .5f, Ink.PAPER, shade = Ink.NIGHT) }
-        if (shoutAgo < 1.15f) { val t = shoutAgo / 1.15f; val s = if (t < .12f) .4f + t * 6f else 1.12f - min(.12f, (t - .12f) * 1.5f); ui.title(shout, c, foot + 7.8f * z, 1.2f * s, Ink.GOLD, alpha = min(1f, (1 - t) * 4f), shade = Ink.RED, within = ui.w - 1f) }
-        if (hint.isNotEmpty()) { val w = min(9.2f, ui.w - .5f); val y = ui.high - 3.22f; ui.panel(c, y, w, 1.3f); ui.title(hint, c, y, .48f, Ink.DARK, within = w - 1.1f) }
+            val w = (if (last == Mark.PERFECT) 7f else 6f) * k; ui.tile("tape", c, y, w, w * .30f, col, min(1f, t * 14f), -4f); ui.title(s, c, y + .04f, w * .19f, Ink.PAPER, shade = Ink.NIGHT); if (gain > 0) ui.title("+%,d".format(gain), c, y - w * .22f, .62f, Ink.GOLD, shade = Ink.NIGHT); if (fast) ui.title("빨라요!", c + 2.6f, y + w * .21f, .5f, Ink.PAPER, shade = Ink.NIGHT); if (run.row > 1 && last == Mark.PERFECT) ui.title("${run.row}번 이어서 ×${run.times}", c, y - w * .22f - .72f, .5f, Ink.PAPER, shade = Ink.NIGHT) }
+        if (shoutAgo < 1.15f) { val t = shoutAgo / 1.15f; val s = if (t < .12f) .4f + t * 6f else 1.12f - min(.12f, (t - .12f) * 1.5f); ui.title(shout, c, foot + 7.8f * z, 1.2f * s, Ink.PAPER, alpha = min(1f, (1 - t) * 4f), shade = Ink.RED, within = ui.w - 1f) }
+        if (hint.isNotEmpty()) { val w = min(9.2f, ui.w - .5f); val y = ui.high - 3.06f; ui.panel(c, y, w, 1.06f); ui.title(hint, c, y, .46f, Ink.DARK, within = w - 1.1f) }
         // (The very first time a mitt shows how.)
         if (!taught && run.number == 1 && run.shine < .12f && hands.isEmpty() && seated > .6f) { val p = kit.picture("towel${towel.ordinal}"); val s = 1.9f * z; kit.draw(p, c + sin(time * 5f) * 1.9f, foot + 4.4f * z + sin(time * 1.3f) * .8f, s, s * p.regionHeight / p.regionWidth, -sin(time * 5f + 1.5f) * 16f, Color.WHITE, .85f) }
     }

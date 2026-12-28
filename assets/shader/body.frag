@@ -8,7 +8,7 @@ precision mediump float;
 #endif
 #endif
 varying vec4 v_color; varying vec2 v_texCoords;
-uniform sampler2D u_texture; uniform sampler2D u_lay; uniform sampler2D u_grit;
+uniform sampler2D u_texture; uniform sampler2D u_lay; uniform sampler2D u_grit; uniform sampler2D u_foam;
 uniform float u_flash; uniform float u_slide; uniform float u_moss; uniform float u_hint; uniform vec3 u_stain;
 float crust(vec2 at) { return smoothstep(.22, .30, texture2D(u_lay, at).b); }
 void main() {
@@ -26,9 +26,12 @@ void main() {
   float k = smoothstep(.22, .30, lay.b); float lee = crust(torn - vec2(.016, .013)); c *= 1.0 - .50 * lee * (1.0 - k);
   float hold = clamp((lay.b - .5) * 2.0, 0.0, 1.0); float gap = smoothstep(.10 + hold * .80, .30 + hold * .80, g1.a); vec3 earth = mix(vec3(.47, .33, .21), vec3(.69, .55, .38), smoothstep(.3, .8, g1.b)); earth = mix(earth, vec3(.36, .45, .20), u_moss * smoothstep(.50, .66, hump + (g2.r - .5) * .30) * (.75 + .5 * g2.r));
   earth *= .84 + .24 * g1.r + up1 * .50 + up2 * .22 + slope * .75; earth += (1.0 - lee) * k * .16; earth *= 1.0 - .80 * gap; c = mix(c, earth, k);
-  // Suds.
-  vec2 sb = uv * vec2(1.15, 1.44) - vec2(0.0, u_slide); float b1 = texture2D(u_grit, sb).g; float lit = b1 - texture2D(u_grit, sb + vec2(.008, .010)).g; float f = lay.a * (1.0 - k); float cover = smoothstep(1.02 - f * .95, 1.08 - f * .95, b1); c *= 1.0 - .22 * smoothstep(0.0, .6, f) * (1.0 - cover);
-  vec3 foam = mix(vec3(.74, .85, .89), vec3(1.0), smoothstep(.25, .9, b1)) + lit * .45; c = mix(c, foam, cover * (.72 + .24 * b1));
+  // Suds: thick lather (u_foam) in heaps with a bubbly edge, a shade where they lie on the skin, and beside them clear bubbles through which the skin is seen.
+  vec2 run = vec2(0.0, u_slide); vec2 sb = uv * vec2(1.15, 1.44) - run; float b1 = texture2D(u_grit, sb).g; float lit = b1 - texture2D(u_grit, sb + vec2(.008, .010)).g; float f = lay.a * (1.0 - k);
+  vec2 sh = uv * vec2(1.5, 1.88) + .23 - run; float heap = texture2D(u_grit, sh).b; float over = f * 1.18 - heap * .66 - (1.0 - b1) * .34; float cover = smoothstep(-.02, .035, over); float body = smoothstep(.0, .34, over);
+  float wet = smoothstep(.04, .30, f); c *= 1.0 - .34 * smoothstep(-.17, .0, over) * (1.0 - cover) * wet; float clear = smoothstep(-.36, -.10, over) * wet * (1.0 - cover);
+  float rim = step(.28, b1) * (1.0 - smoothstep(.33, .60, b1)); c = mix(c, vec3(.96, .99, 1.0), clear * (rim * .42 + clamp(lit * 1.6, 0.0, .55) + .06));
+  float side = heap - texture2D(u_grit, sh + vec2(.030, .036)).b; vec3 foam = texture2D(u_foam, uv * vec2(1.7, 2.12) - run).rgb * (.86 + .15 * body) + side * .50 + lit * .10 * (1.0 - body); c = mix(c, foam, cover * (.90 + .08 * body));
   // What is left at the end blinks.
   c = mix(c, vec3(.97, .74, .20), clamp(max(max(m, ms), k), 0.0, 1.0) * u_hint);
   // The gleam that runs over a clean guest.
