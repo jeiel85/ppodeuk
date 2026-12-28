@@ -27,7 +27,7 @@ sealed class Event {
 
 /** A shift at the bathhouse: guest after guest, as long as the water is warm. */
 class Run(private val seed: Int, private val shapes: (Guest) -> Shape = { Shape.plain() }, private val gear: IntArray = IntArray(Gear.entries.size), towel: Towel = Towel.GREEN, val tricks: IntArray = IntArray(Trick.entries.size), /** Somebody who never played: the water stays warm for the very first guest, a pig. */ private val first: Boolean = false) {
-    private val dice = Random(seed + 3)
+    private var dice = Random(seed + 3)
     var phase = Phase.WASH; private set
     var number = 1; private set
     lateinit var body: Body; private set
@@ -67,10 +67,12 @@ class Run(private val seed: Int, private val shapes: (Guest) -> Shape = { Shape.
     private fun seat() {
         val pool = if (Rules.boss(number)) Guest.entries.filter { it.boss && it !in lastBosses } else Guest.entries.filter { !it.boss && it != last && (number > 3 || it in EASY) }; val g = if (first && number == 1) Guest.PIG else pool[dice.nextInt(pool.size)]
         if (g.boss) { lastBosses += g; if (lastBosses.size > 2) lastBosses.removeAt(0) } else last = g
-        body = Body(g, shapes(g), seed * 131 + number, Rules.thick(number) * if (g.boss) 1.25f else 1f); phase = Phase.WASH; shine = 0f; giggling = 0f; spent = 0f; told = 0
+        body = sit(g); phase = Phase.WASH; shine = 0f; giggling = 0f; spent = 0f; told = 0
         ducks.clear(); repeat(this[Trick.DUCK]) { val a = dice.nextFloat() * 6.28f; ducks += floatArrayOf(Rules.WIDE / 2, Rules.TALL * .6f, kotlin.math.cos(a), kotlin.math.sin(a)) }
         events += Event.Seat(number, g); if (glow >= 1f) { glow = 0f; great = Rules.GREAT + 2.5f * this[Trick.STEAM]; events += Event.Great }
     }
+
+    private fun sit(g: Guest) = Body(g, shapes(g), seed * 131 + number, Rules.thick(number) * if (g.boss) 1.25f else 1f)
 
     fun step(dt: Float) {
         when (phase) {
@@ -111,6 +113,10 @@ class Run(private val seed: Int, private val shapes: (Guest) -> Shape = { Shape.
         warmth = min(1f, warmth + Rules.warmth(m, boss) + if (m == Mark.PERFECT) .07f * this[Trick.EGG] else 0f); if (warmth <= 0f) warmth = .02f; if (m != Mark.BAD) washed++
         body.rinse(); phase = Phase.SPLASH; splash = Rules.SPLASH; events += Event.Rinsed(m, shine, gain, row, fast)
     }
+    /** The run as it stands, as one line: what is left of it when the system closes the game. How a guest was at first follows from the seed; what still lies on it is written cell by cell. */
+    val line: String get() = (listOf(1, seed, phase.ordinal, number, score, coins, row, bestRow, perfects, washed, told, if (chilly) 1 else 0, if (first) 1 else 0, body.guest.ordinal, last?.ordinal ?: -1) + listOf(warmth, swing, glow, great, giggling, spent) + listOf(gear.joinToString(","), tricks.joinToString(","), lastBosses.joinToString(",") { "${it.ordinal}" },
+        ducks.joinToString("/") { it.joinToString(",") }, body.holds.joinToString(","), body.fleas.joinToString("/") { "${it.x},${it.y},${it.vx},${it.vy},${if (it.gone) 1 else 0}" }, body.tickles.joinToString(",") { "${it.filled}" }, body.lay)).joinToString(";")
+
     /** Three that could still be learned. */
     fun offers(): List<Trick> = Trick.entries.filter { this[it] < it.most }.shuffled(dice).take(3)
     fun add(t: Trick) { if (this[t] < t.most) tricks[t.ordinal]++ }
@@ -119,5 +125,25 @@ class Run(private val seed: Int, private val shapes: (Guest) -> Shape = { Shape.
     fun revive() { if (phase != Phase.LOST) return; phase = Phase.WASH; warmth = .7f; chilly = false }
     /** Begins at a later guest (for pictures and tests). */
     fun skip(to: Int) { number = to; warmth = 1f; events.clear(); seat() }
-    private companion object { val EASY = listOf(Guest.PIG, Guest.DOG, Guest.CAT, Guest.RACCOON) }
+    companion object {
+        private val EASY = listOf(Guest.PIG, Guest.DOG, Guest.CAT, Guest.RACCOON)
+        /** The run that wrote this line; null where the line makes no sense. */
+        fun read(line: String, shapes: (Guest) -> Shape = { Shape.plain() }): Run? {
+            val p = line.split(";"); if (p.size != 29 || p[0] != "1") return null
+            fun numbers(s: String): List<Int>? { return (if (s.isEmpty()) emptyList() else s.split(",")).map { it.toIntOrNull() ?: return null } }
+            fun decimals(s: String): List<Float>? { return (if (s.isEmpty()) emptyList() else s.split(",")).map { it.toFloatOrNull()?.takeIf { v -> v.isFinite() } ?: return null } }
+            fun rows(s: String, wide: Int): List<List<Float>>? { return (if (s.isEmpty()) emptyList() else s.split("/")).map { t -> decimals(t)?.takeIf { it.size == wide } ?: return null } }
+            val n = numbers(p.subList(1, 15).joinToString(",")) ?: return null; val f = decimals(p.subList(15, 21).joinToString(",")) ?: return null; val gear = numbers(p[21]) ?: return null; val tricks = numbers(p[22]) ?: return null; val bosses = numbers(p[23]) ?: return null
+            val phase = Phase.entries.getOrNull(n[1]) ?: return null; val guest = Guest.entries.getOrNull(n[12]) ?: return null
+            if (n[2] !in 1..2000 || n.subList(3, 12).any { it < 0 } || n[10] > 1 || n[11] > 1 || guest.boss != Rules.boss(n[2]) || n[13] !in -1 until Guest.entries.size || bosses.size > 2 || bosses.any { Guest.entries.getOrNull(it)?.boss != true } || f.any { it < 0f } || f[0] > 1f || (f[0] == 0f) != (phase == Phase.LOST) || f[1] > 1f || f[2] > 1f || f[3] > 60f) return null
+            if (gear.size != Gear.entries.size || Gear.entries.any { gear[it.ordinal] !in 0..it.most } || tricks.size != Trick.entries.size || Trick.entries.any { tricks[it.ordinal] !in 0..it.most + 1 }) return null
+            val ducks = rows(p[24], 4) ?: return null; val holds = decimals(p[25]) ?: return null; val fleas = rows(p[26], 5) ?: return null; val tickles = decimals(p[27]) ?: return null
+            val r = Run(n[0], shapes, gear.toIntArray(), Towel.GREEN, IntArray(Trick.entries.size), n[11] == 1); r.number = n[2]; val b = r.sit(guest)
+            if (ducks.size > 9 || holds.size != b.holds.size || fleas.size != b.fleas.size || tickles.size != b.tickles.size || p[28].length != b.shape.area * 4 || p[28].any { it !in Body.SIGNS } || (fleas + ducks).any { b.at(it[0], it[1]) < 0 && it.size == 5 }) return null
+            holds.forEachIndexed { i, v -> b.holds[i] = v }; fleas.forEachIndexed { i, v -> b.fleas[i].let { it.x = v[0]; it.y = v[1]; it.vx = v[2]; it.vy = v[3]; it.gone = v[4] == 1f } }; tickles.forEachIndexed { i, v -> b.tickles[i].filled = v }; b.lay = p[28]
+            // (Dice of its own from here on, the same every time this line is read. A bucket that was being emptied is empty: the next guest comes at once.)
+            r.body = b; r.dice = Random(line.hashCode()); tricks.forEachIndexed { i, v -> r.tricks[i] = v }; r.phase = phase; r.splash = 0f; r.score = n[3]; r.coins = n[4]; r.row = n[5]; r.bestRow = n[6]; r.perfects = n[7]; r.washed = n[8]; r.told = n[9]; r.chilly = n[10] == 1
+            r.last = Guest.entries.getOrNull(n[13]); r.lastBosses.clear(); bosses.forEach { r.lastBosses += Guest.entries[it] }; r.warmth = f[0]; r.swing = f[1]; r.glow = f[2]; r.great = f[3]; r.giggling = f[4]; r.spent = f[5]; r.shine = b.shine; r.ducks.clear(); ducks.forEach { r.ducks += it.toFloatArray() }; r.events.clear(); return r
+        }
+    }
 }

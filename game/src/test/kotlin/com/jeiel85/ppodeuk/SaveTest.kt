@@ -15,4 +15,27 @@ class SaveTest {
     @Test fun `gear and towel count in a run`() { val g = IntArray(Gear.entries.size); g[Gear.START.ordinal] = 2; g[Gear.RADIO.ordinal] = 1; val r = Run(5, { Shape.plain() }, g, Towel.STONE); assertEquals(3, r.tricks.sum()); assertTrue(r[Trick.BRUSH] >= 1); assertEquals(.30f, r.glow, 0f); assertTrue(r.events.isEmpty()) }
     @Test fun `the first guest of somebody new is washed in peace`() { val r = Run(5, first = true); assertEquals(Guest.PIG, r.body.guest); repeat(6000) { r.step(1f / 60) }; assertEquals(1f, r.warmth, 0f); assertEquals(Phase.WASH, r.phase); val o = Run(5); repeat(6000) { o.step(1f / 60) }; assertTrue(o.lost) }
     @Test fun `ads leave room between them`() { val b = Breaks(2, 1000); assertFalse(b.due(5000)); b.finished(); assertFalse(b.due(5000)); b.finished(); assertTrue(b.due(5000)); b.shown(5000); b.finished(); b.finished(); assertFalse(b.due(5500)); assertTrue(b.due(6001)) }
+
+    @Test fun `a run goes on just as it stood`() {
+        var rests = 0; var lost = 0; var crusts = 0; var fleas = 0; var lines = 0
+        for (seed in 1..9) {
+            val r = Run(seed, gear = IntArray(Gear.entries.size) { minOf(seed % 3, Gear.entries[it].most) }, towel = Towel.entries[seed % Towel.entries.size], first = seed % 2 == 0); val who = Player(if (seed % 3 == 0) Bot.MASH else Bot.CASUAL, seed); var n = 0
+            fun same(): Run {
+                lines++; val q = Run.read(r.line)!!; val a = r.body; val b = q.body; assertEquals("written once more it is the same", r.line, q.line); assertEquals(r.shine, q.shine, 0f); assertEquals(r.would, q.would); assertEquals(r.reach, q.reach, 0f); assertEquals(r.times, q.times); for (t in Trick.entries) assertEquals(r[t], q[t])
+                for (i in a.dirt.indices) if (a.shape.cells[i]) { assertEquals(a.clean(i), b.clean(i)); assertEquals(a.dirt[i], b.dirt[i], .0051f); assertEquals(a.stain[i], b.stain[i], .0051f); assertEquals(a.suds[i], b.suds[i], .0051f); assertEquals(a.piece[i], b.piece[i]) }
+                assertEquals(a.holds, b.holds); assertEquals(a.whole, b.whole); assertEquals(a.fleas.map { listOf(it.x, it.y, it.gone) }, b.fleas.map { listOf(it.x, it.y, it.gone) }); assertEquals(a.tickles.map { listOf(it.x, it.y, it.r, it.filled) }, b.tickles.map { listOf(it.x, it.y, it.r, it.filled) }); assertEquals("the same dice every time", q.offers(), Run.read(r.line)!!.offers()); return Run.read(r.line)!!
+            }
+            while (!r.lost && r.number < 17 && n++ < 30_000) {
+                if (r.phase == Phase.REST) { rests++; same(); r.offers().firstOrNull()?.let(r::add); val q = same(); r.next(); q.next(); assertEquals(r.number, q.number); assertEquals(r.warmth, q.warmth, 0f) }
+                who.step(r, 1f / 60); r.step(1f / 60); r.events.clear(); if (n % 211 == 0) { if (r.body.piece.any { it >= 0 } && r.shine > .1f) crusts++; if (r.body.fleasLeft > 0) fleas++; val q = same(); if (r.phase == Phase.SPLASH) { q.step(1f / 60); assertEquals(if (Rules.boss(r.number)) Phase.REST else Phase.WASH, q.phase); assertEquals(if (Rules.boss(r.number)) r.number else r.number + 1, q.number) } }
+            }
+            if (r.lost) { lost++; val q = same(); q.revive(); assertEquals(Phase.WASH, q.phase); assertEquals(.7f, q.warmth, 0f) }
+        }
+        assertTrue("rests $rests", rests > 8); assertTrue("lost $lost", lost > 2); assertTrue("crusts $crusts", crusts > 5); assertTrue("fleas $fleas", fleas > 5); assertTrue("lines $lines", lines > 100)
+    }
+    @Test fun `a line of a run that makes no sense is not believed`() {
+        val good = Run(7).also { r -> repeat(90) { r.rub(1f, 2f + it * .05f, 7f, 2f + it * .05f); r.step(1f / 60) } }.line; assertNotNull(Run.read(good)); val p = good.split(";"); assertTrue(p[28].length > 1000)
+        fun with(i: Int, v: String) = p.toMutableList().also { it[i] = v }.joinToString(";")
+        for (bad in listOf("", "x", "$good;1", with(0, "2"), with(2, "9"), with(2, "3"), with(3, "0"), with(3, "4"), with(4, "-1"), with(12, "3"), with(13, "99"), with(15, "0"), with(15, "2"), with(15, "NaN"), with(17, "1.5"), with(21, "0"), with(21, p[21].replaceFirst("0", "99")), with(22, p[22] + ",0"), with(23, "0"), with(25, p[25] + ",1,1"), with(26, "1,1,0,0,0/1,1,0,0,0"), with(28, ""), with(28, p[28].drop(1)), with(28, "|" + p[28].drop(1)))) assertNull(bad.take(200), Run.read(bad))
+    }
 }

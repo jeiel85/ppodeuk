@@ -82,6 +82,13 @@ class Body(val guest: Guest, val shape: Shape, seed: Int, thick: Float) {
     }
     /** The rinse: suds go, and whatever little is left where the bucket is large. */
     fun rinse() { suds.fill(0f); turn++ }
+    /** What lies on the guest, as text: four signs for every cell. (In hundredths; what is clean stays clean, and what is not does not become so.) */
+    var lay: String
+        get() = buildString { for (i in 0 until n) if (shape.cells[i]) { var v = (mark(dirt[i]) * WAYS + mark(stain[i])) * WAYS + mark(suds[i]); repeat(4) { append(SIGNS[v and 63]); v = v shr 6 } } }
+        set(s) { var at = 0; for (i in 0 until n) if (shape.cells[i]) { var v = 0; for (k in 3 downTo 0) v = (v shl 6) or max(0, SIGNS.indexOf(s[at + k])); at += 4; suds[i] = worth(v % WAYS); stain[i] = worth(v / WAYS % WAYS); dirt[i] = worth(v / WAYS / WAYS) }; for (i in 0 until n) if (piece[i] >= 0 && holds[piece[i]] <= 0f) piece[i] = -1; turn++ }
+    private fun mark(v: Float) = if (v <= 0f) 0 else min(WAYS - 1, 1 + (v * 100).toInt())
+    private fun worth(m: Int) = if (m == 0) 0f else (m - .5f) / 100
+    companion object { private const val WAYS = 200; const val SIGNS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_" }
     /** For pictures: `u` of the dirt gone at once. */
     val fleasLeft get() = fleas.count { !it.gone }
 }
