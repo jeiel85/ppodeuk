@@ -9,7 +9,8 @@ A script is far slower than a hand: the first guest ever, for whom the water sta
 import re, subprocess, sys, threading, time
 from pathlib import Path
 DEBUG, RELEASE, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3]); PART = sys.argv[4] if len(sys.argv) > 4 else "both"; OUT.mkdir(parents=True, exist_ok=True)
-APP = "com.jeiel85.ttaeppaego"; PKG = APP + ".debug"; lines = []; begun = time.time()
+APP = "com.jeiel85.ttaeppaego"; PKG = APP + ".debug"; HOME = "com.jeiel85.ppodeuk.MainActivity"  # the code kept its first name
+lines = []; begun = time.time()
 
 def adb(*a, raw=False, wait=120, ok=True):
     r = subprocess.run(["adb", *a], capture_output=True, timeout=wait)
@@ -76,7 +77,7 @@ def idle(want, wait=120):
     fail(f"waited {wait} s for {want}; {last('screen')}, {last('run')}")
 def kept(name): m = re.search(rf'name="{name}">([^<]*)<', sh(f"run-as {PKG} cat shared_prefs/yard.xml", ok=False)); return m and m[1]
 def crashed(): return re.search(r"FATAL EXCEPTION.*|signal \d+ \(SIG.*|ANR in com\.jeiel85.*", adb("logcat", "-d", "-b", "main,crash,system", "-t", "3000"))
-def start(*extra): sh(f"am start -W -n {PKG}/{APP}.MainActivity " + " ".join(extra))
+def start(*extra): sh(f"am start -W -n {PKG}/{HOME} " + " ".join(extra))
 
 adb("logcat", "-c"); threading.Thread(target=listen, daemon=True).start()
 sh("settings put secure immersive_mode_confirmations confirmed", ok=False)
@@ -131,7 +132,7 @@ def game():
     sh(f"am force-stop {PKG}")
 
 def release():
-    spot = places()["게임 시작"][1]; sh(f"am force-stop {PKG}"); adb("uninstall", APP, ok=False); adb("install", "-r", RELEASE, wait=240); sh(f"am start -W -n {APP}/.MainActivity"); time.sleep(9); clear(); shot("release-title")
+    spot = places()["게임 시작"][1]; sh(f"am force-stop {PKG}"); adb("uninstall", APP, ok=False); adb("install", "-r", RELEASE, wait=240); sh(f"am start -W -n {APP}/{HOME}"); time.sleep(9); clear(); shot("release-title")
     x, y = .5, spot; sh(f"input tap {round(x * W)} {round(y * H)}"); time.sleep(6); scrub(.40, .55); time.sleep(.5); shot("release-play")
     a, b = ((OUT / f"release-{n}.png").stat().st_size for n in ("title", "play")); assert min(a, b) > 300_000, f"pictures of the release build are nearly empty: {a}, {b}"
     assert APP in sh("dumpsys activity activities | grep -m1 ResumedActivity"), "the release build is not in front"
