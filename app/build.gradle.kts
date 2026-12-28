@@ -49,6 +49,8 @@ dependencies {
   // Ads (Google's mobile ads SDK) and the one purchase that takes them away (Play billing): see shop/.
   implementation("com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0")
   implementation("com.android.billingclient:billing:9.2.1")
+  // (Both bring an old androidx.fragment along, which Play calls outdated.)
+  constraints { implementation("androidx.fragment:fragment:1.9.2") }
 }
 
 /** libGDX keeps its native code in a jar for each kind of processor: taken out to where Android looks for it. */

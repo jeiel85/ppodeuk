@@ -127,6 +127,8 @@ class Bath(private val kit: Kit, private val ui: Ui, private val feel: Feel, pri
         else if (seated > .5f && hint.isEmpty() && toldOf.size < 6) { if (b.fleas.isNotEmpty()) caption("flea", "벼룩이 뛰어다녀요. 문질러서 잡아요") else if (b.tickles.isNotEmpty()) caption("tickle", "동그라미 친 곳은 간지럼을 타요. 살살!") else if (b.guest.crust > .3f) caption("crust", "딱지는 여러 번 문지르면 깨져 떨어져요") else if (b.guest.stain > .3f) caption("stain", "찌든 때는 거품이 난 뒤에 빠져요") }
     }
 
+    /** Whoever else wants to know what happens (the goals). */
+    var seen: (Event) -> Unit = {}
     private fun hear() {
         for (e in run.events) when (e) {
             is Event.Seat -> { seated = 0f; shine = 0f; flash = 9f; feel.sound("seat", .6f); if (e.guest.boss) { shout = "${Words.name(e.guest)}${if ((Words.name(e.guest).last() - '가') % 28 != 0) "이" else "가"} 왔어요"; shoutAgo = 0f; shake = .7f; feel.knock(60, .6f) } }
@@ -141,7 +143,7 @@ class Bath(private val kit: Kit, private val ui: Ui, private val feel: Feel, pri
             is Event.Chilly -> { feel.sound("chilly", .8f); shout = "물이 식어요!"; shoutAgo = 0f }
             is Event.Lost -> { hush(); feel.sound("lost", 1f); feel.knock(300, .8f) }
         }
-        run.events.clear()
+        run.events.forEach { seen(it) }; run.events.clear()
     }
     /** What is told a little after the water has fallen. */
     private var toldMark = 9f

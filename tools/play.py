@@ -90,7 +90,7 @@ adb("uninstall", PKG, ok=False); adb("install", "-r", "-g", DEBUG, wait=240); st
 screen("TITLE NONE", 60); clear(); shot("title")
 
 def game():
-    for name, over_ in (("탈의실", "SHOP"), ("손님", "BOOK"), ("노는 방법", "HOW"), ("만든 이들", "CREDITS"), ("설정", "SETTINGS")):
+    for name, over_ in (("탈의실", "SHOP"), ("과제", "GOALS"), ("손님", "BOOK"), ("노는 방법", "HOW"), ("만든 이들", "CREDITS"), ("설정", "SETTINGS")):
         press(name); screen(f"TITLE {over_}"); shot(over_.lower())
         if over_ == "SHOP": press("때수건"); time.sleep(.5); shot("towels")
         if over_ != "SETTINGS": press("돌아가기") if over_ == "SHOP" else sh("input keyevent 4"); screen("TITLE NONE")
@@ -123,6 +123,8 @@ def game():
         else: screen("PLAY LOST", 15); press("끝내기")
     else: press("끝내기")
     screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); assert not kept("run"), "a run is left after its result"; say(f"kept: {save}; the guest is drawn {last('grain') or 'as fine as the screen'}"); assert save and save.startswith("3;") and int(save.split(";")[1]) > 0 and int(save.split(";")[2]) == 1 and int(save.split(";")[3]) == 1, save
+    # What was tried for: every goal the game told of is kept as done, and no other.
+    told = {l for l in lines if l.startswith("goal ")}; goals = kept("goals"); say(f"goals {sorted(told)}: {goals}"); assert goals and goals.startswith("1;") and goals.split(";")[1].split(",").count("1") == len(told), (told, goals)
     press("다시 하기"); screen("PLAY NONE", 20); press("멈춤"); screen("PLAY PAUSE"); press("처음 화면으로"); screen("TITLE NONE"); assert "이어 하기" in places(), places(); shot("going"); press("이어 하기"); screen("PLAY NONE")
     sh(f"am force-stop {PKG}"); start("--ei seed 11 --ez auto true"); screen("TITLE NONE", 60); until("the run to be offered", lambda: "이어 하기" in places(), 8); assert kept("save") == save, (kept("save"), save); say("a run left, gone on with, and the record after a restart are right")
     # A whole day by the bot, something learned, and the next day.

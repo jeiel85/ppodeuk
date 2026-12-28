@@ -50,7 +50,7 @@ private fun film(out: String, seed: Int, from: Float, until: Float, every: Float
 }
 
 private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
-    val host = Bare("0.3.0").also { it.write("save", "3;48700;17;9;314;1,0,2,1,0;1,1,0,0,0,0;1;9,7,4,0,6,3,0,2,3,1,0,0;8") }
+    val host = Bare("0.3.0").also { it.write("save", "3;48700;17;9;314;1,0,2,1,0;1,1,0,0,0,0;1;9,7,4,0,6,3,0,2,3,1,0,0;8"); it.write("goals", "1;1,1,1,1,1,0,1,0,0" + ",0".repeat(21) + ";5,7,8;3,0,1") }
     val game = Game(host).also { it.tick = 1f / 60; it.wide = WIDE; it.tall = TALL; it.seed = 11; it.auto = true }
     Lwjgl3Application(object : ApplicationListener by game {
         override fun render() {
@@ -58,7 +58,7 @@ private fun pages(out: String, config: Lwjgl3ApplicationConfiguration) {
             fun wait(s: Float) { var t = 0f; while (t < s) { buffer.begin(); game.render(); buffer.end(); t += 1f / 60 } }
             fun shot(name: String, after: Float = 1f) { wait(after); shoot(buffer, "$out/%02d-$name.png".format(n++)) }
             shot("logo", .7f); wait(3.4f); shot("title"); game.show(Over.SHOP); shot("gear", .3f); game.ui.tap("때수건"); shot("towels", .3f)
-            for (o in listOf(Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS, Over.WIPE)) { game.show(o); shot(o.name.lowercase(), .3f) }
+            for (o in listOf(Over.GOALS, Over.BOOK, Over.SETTINGS, Over.HOW, Over.CREDITS, Over.WIPE)) { game.show(o); shot(o.name.lowercase(), .3f) }
             game.show(Over.NONE); wait(.1f); game.ui.tap("게임 시작"); wait(6f); game.show(Over.PAUSE); shot("pause", .3f); game.show(Over.NONE)
             val run = game.bath!!.run; var t = 0f; while (game.over != Over.LEARN && !run.lost && t < 90f) { wait(.25f); t += .25f }; shot("learn", .9f)
             // (Now nobody scrubs.)

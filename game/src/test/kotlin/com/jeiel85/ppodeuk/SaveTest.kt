@@ -1,6 +1,7 @@
 package com.jeiel85.ppodeuk
 
 import com.jeiel85.ppodeuk.core.*
+import com.jeiel85.ppodeuk.view.Words
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -37,5 +38,25 @@ class SaveTest {
         val good = Run(7).also { r -> repeat(90) { r.rub(1f, 2f + it * .05f, 7f, 2f + it * .05f); r.step(1f / 60) } }.line; assertNotNull(Run.read(good)); val p = good.split(";"); assertTrue(p[28].length > 1000)
         fun with(i: Int, v: String) = p.toMutableList().also { it[i] = v }.joinToString(";")
         for (bad in listOf("", "x", "$good;1", with(0, "2"), with(2, "9"), with(2, "3"), with(3, "0"), with(3, "4"), with(4, "-1"), with(12, "3"), with(13, "99"), with(15, "0"), with(15, "2"), with(15, "NaN"), with(17, "1.5"), with(21, "0"), with(21, p[21].replaceFirst("0", "99")), with(22, p[22] + ",0"), with(23, "0"), with(25, p[25] + ",1,1"), with(26, "1,1,0,0,0/1,1,0,0,0"), with(28, ""), with(28, p[28].drop(1)), with(28, "|" + p[28].drop(1)))) assertNull(bad.take(200), Run.read(bad))
+    }
+
+    @Test fun `goals are counted, paid once, and make room for the next`() {
+        val g = Goals(); val all = Goal.entries; assertEquals(all.take(Goals.OPEN), (0 until Goals.OPEN).map { g[it] })
+        fun open(s: Sort): Int { while (true) { val i = (0 until Goals.OPEN).firstOrNull { g[it]?.sort == s && g[it]!!.need > 2 }; if (i != null) return i; g.skip((0 until Goals.OPEN).first { g[it] != null }) } }
+        val i = open(Sort.ALL); val a = g[i]!!; g.add(a, a.need - 1); assertEquals(a.need - 1, g.far(i)); assertTrue("skipping pays nothing", g.fresh.isEmpty()); g.add(a); assertEquals(listOf(a), g.fresh.toList()); g.add(a, 50); assertEquals("only once", 1, g.fresh.size); assertEquals("stays until the run is over", a, g[i])
+        val closed = all.last(); g.top(closed, closed.need); assertFalse("one that is not open does not count", g.has(closed)); g.begin(); assertNotEquals(a, g[i]); assertEquals(0, g.far(i)); assertTrue(g.turn().isEmpty())
+        val j = open(Sort.RUN); val b = g[j]!!; g.top(b, 2); g.top(b, 1); assertEquals(2, g.far(j)); g.begin(); assertEquals("anew in every run", 0, g.far(j)); g.fail(b); g.top(b, b.need); assertFalse("given away in this run", g.has(b)); assertEquals(-1, Goals(g.line).far(j)); g.begin(); g.top(b, b.need); assertTrue(g.has(b))
+        val k = open(Sort.ONCE); val c = g[k]!!; g.top(c, c.need - 1); g.begin(); assertEquals("the most at a time stays", c.need - 1, g.far(k))
+    }
+    @Test fun `goals are kept, and a line of them that makes no sense is not believed`() {
+        val g = Goals(); val a = g[0]!!; val b = g[1]!!; g.top(a, a.need - 1); g.top(b, b.need); val again = Goals(g.line); assertEquals(g.line, again.line); assertTrue(again.has(b)); assertEquals(a.need - 1, again.far(0)); assertEquals(1, again.finished)
+        val none = Goals().line; val p = g.line.split(";"); for (bad in listOf("", "x", "2;" + p.drop(1).joinToString(";"), g.line + ";1", "1;1,1;${p[2]};${p[3]}", "1;${p[1]};0,0,1;${p[3]}", "1;${p[1]};0,1,99;${p[3]}", "1;${p[1]};${p[2]};0,-2,0", "1;${p[1]};${p[2]};0,0")) assertEquals("read: $bad", none, Goals(bad).line)
+        val more = Goals("1;${p[1]};${p[2]};999999,${p[3].split(",").drop(1).joinToString(",")}"); assertEquals("asked for less than it was", a.need - 1, more.far(0)); assertFalse(more.has(a))
+        while (!g.all) g.skip((0 until Goals.OPEN).first { g[it] != null }); val end = Goals(g.line); assertTrue(end.all); assertNull(end[0]); assertEquals(Goal.entries.size, end.finished); end.begin(); assertNull(end[0]); g.wipe(); assertEquals(none, g.line)
+        assertEquals("each has words of its own", Goal.entries.size, Goal.entries.map(Words::goal).toSet().size)
+    }
+
+    @Test fun `the first goals come at once, the last ones only to who has learned to play`() {
+        val new = (1..3).toList().parallelStream().map { w -> ArrayList<Int>().also { career(Bot.CASUAL, w, 4) { _, g, _ -> it += g.finished } } }.toList(); assertTrue("something in the first run: $new", new.all { it[0] >= 1 }); assertTrue("$new", new.sumOf { it.last() } >= 12); assertTrue("not all at once $new", new.all { it.last() < Goal.entries.size / 2 })
     }
 }
