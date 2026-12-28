@@ -11,7 +11,7 @@ android {
   namespace = "com.jeiel85.ppodeuk"
   compileSdk = 36
   defaultConfig {
-    applicationId = "com.jeiel85.ppodeuk"
+    applicationId = "com.jeiel85.ttaeppaego"
     minSdk = 26
     targetSdk = 36
     versionCode = 4

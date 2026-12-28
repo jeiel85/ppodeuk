@@ -1,8 +1,9 @@
-# 뽀득
+# 때 빼고 광내고
 
 동네 목욕탕 때밀이가 되어 도자기 동물 손님을 문질러 씻기는 게임. 흙과 딱지를 벗겨 내면 유약이 반짝이며 드러납니다. 물이 식기 전에 헹궈서 보내고 다음 손님을 받습니다.
 
-- 패키지: `com.jeiel85.ppodeuk` (디버그는 `.debug`). Google Play에 아직 앱이 없습니다([docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md)). GitHub에는 소스만 있고 APK는 내지 않습니다.
+- 패키지: `com.jeiel85.ttaeppaego` (디버그는 `.debug`). Google Play에 아직 앱이 없습니다([docs/PLAY_RELEASE.md](docs/PLAY_RELEASE.md)). GitHub에는 소스만 있고 APK는 내지 않습니다.
+- 이름은 처음에 "뽀득"이었습니다(같은 이름의 앱 상표가 있어 내기 전에 바꿈). 저장소와 코드 꾸러미 이름은 `ppodeuk` 그대로입니다.
 - 0.2.1까지는 먼지 쌓인 물건을 천천히 닦는 놀이였습니다. 0.3.0에서 규칙·그림·소리·엔진을 모두 새로 만들었습니다([docs/DECISIONS.md](docs/DECISIONS.md)).
 
 ![화면](docs/screens.jpg)

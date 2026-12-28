@@ -167,7 +167,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         kit.draw(p, ui.w / 2 + sin(since * .5f) * (pw - ui.w) * .3f, ui.h - ph / 2 + if (broad) (ph - ui.h) * .4f else 0f, pw, ph)
         kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .9f); kit.batch.draw(kit.fade, 0f, 7.4f, ui.w, -7.4f)
         val c = if (broad) ui.w * .72f else ui.w / 2; val drop = Interpolation.bounceOut.apply(min(1f, since / .7f)); val y = ui.high - 2.3f
-        ui.fit("logo", ui.w / 2, y + .45f + (1 - drop) * 6f, 9f, 3.4f)
+        ui.fit("logo", ui.w / 2, y + (1 - drop) * 6f, 9f, 4.3f)
         val b = ui.low + .3f; val going = bath != null && !bath!!.run.lost
         if (going) { val q = bath!!.run; ui.button("이어 하기", "이어 하기", c, b + 3.75f, 6.4f, 1.55f, small = "${q.day}일째, ${q.number}번째 손님") { go(Place.PLAY); onward() }; ui.button("새로 하기", "새로 하기", c, b + 5.35f, 4.4f, 1.05f, Ink.BLUE) { start() } }
         else ui.button("게임 시작", "게임 시작", c, b + 3.75f, 6.4f, 1.65f, small = if (save.runs > 0) "최고 %,d점 · 손님 ${save.guests}명".format(save.best) else "") { start() }
@@ -255,9 +255,9 @@ class Game(private val host: Host) : ApplicationAdapter() {
         ui.title("광고 영구 제거", c, top - 4.35f, .62f, Ink.DARK); ui.words("판 사이 광고가 사라지고, 보일러 다시 켜기와", c, top - 5.1f, .37f, Ink.BLUE, within = 7.8f); ui.words("다른 재주 보기를 광고 없이 바로 쓸 수 있어요", c, top - 5.6f, .37f, Ink.BLUE, within = 7.8f)
         if (host.trade.free) ui.title("광고가 없는 상태예요", c, top - 6.75f, .5f, Ink.RED) else ui.button("광고 없애기", host.trade.offer, c, top - 6.75f, 6.4f, 1.2f, if (host.trade.open) Ink.RED else Ink.ASH, on = host.trade.open) { host.trade.buy() }
         ui.link("구매 복원", "구매 복원", c, top - 7.8f, .38f, Ink.BLUE) { host.trade.restore() }
-        ui.button("개인정보처리방침", "개인정보처리방침", c, top - 9.4f, 6.4f, 1.15f, Ink.BLUE) { host.open("https://jeiel85.github.io/ppodeuk/privacy.html") }
+        ui.button("개인정보처리방침", "개인정보처리방침", c, top - 9.4f, 6.4f, 1.15f, Ink.BLUE) { host.open("https://jeiel85.github.io/ttaeppaego/privacy.html") }
         ui.button("기록 지우기", "기록 지우기", c, top - 10.8f, 6.4f, 1.15f, Ink.DARK) { show(Over.WIPE) }
-        ui.words("뽀득 ${host.version}", c, top - 13.1f, .34f, Ink.PAPER)
+        ui.words("때 빼고 광내고 ${host.version}", c, top - 13.1f, .34f, Ink.PAPER)
     }
     private fun wipe() {
         ui.cover(1f); cover("scene0", .42f); val c = ui.w / 2; val m = ui.h / 2; ui.panel(c, m, 8f, 6.4f); ui.title("기록을 지울까요?", c, m + 2f, .66f, Ink.DARK); ui.words("기록, 동전, 탈의실에서 산 것이 모두 처음으로 돌아가요", c, m + 1.15f, .36f, Ink.BLUE, within = 6.6f)

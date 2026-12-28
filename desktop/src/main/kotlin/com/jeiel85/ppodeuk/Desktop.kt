@@ -28,7 +28,7 @@ private val TALL = SIZE[1]
  * "monkey <seed> <minutes>": everything is pressed at random, to see whether something breaks (Monkey.kt).
  */
 fun main(args: Array<String>) {
-    val config = Lwjgl3ApplicationConfiguration(); config.setTitle("뽀득")
+    val config = Lwjgl3ApplicationConfiguration(); config.setTitle("때 빼고 광내고")
     if (args.isEmpty()) { config.setWindowedMode(486, 1080); config.setForegroundFPS(60); Lwjgl3Application(Game(Bare("desktop", false)), config); return }
     config.setInitialVisible(false); config.setWindowedMode(270, 600); config.disableAudio(true)
     if (args[0] == "monkey") monkey(args[1].toInt(), args[2].toFloat(), "3;48700;17;9;99999;1,0,2,1,0;1,1,0,0,0,0;1;9,7,4,0,6,3,0,2,3,1,0,0;8", WIDE, TALL, config) else if (args[0] == "pages") pages(args[1], config) else film(args[1], args[2].toInt(), args[3].toFloat(), args[4].toFloat(), args[5].toFloat(), args.getOrNull(6)?.toInt() ?: 1, config)

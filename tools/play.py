@@ -9,7 +9,7 @@ A script is far slower than a hand: the first guest ever, for whom the water sta
 import re, subprocess, sys, threading, time
 from pathlib import Path
 DEBUG, RELEASE, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3]); PART = sys.argv[4] if len(sys.argv) > 4 else "both"; OUT.mkdir(parents=True, exist_ok=True)
-APP = "com.jeiel85.ppodeuk"; PKG = APP + ".debug"; lines = []; begun = time.time()
+APP = "com.jeiel85.ttaeppaego"; PKG = APP + ".debug"; lines = []; begun = time.time()
 
 def adb(*a, raw=False, wait=120, ok=True):
     r = subprocess.run(["adb", *a], capture_output=True, timeout=wait)
