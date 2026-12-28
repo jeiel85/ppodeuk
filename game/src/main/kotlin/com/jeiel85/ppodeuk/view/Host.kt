@@ -12,6 +12,8 @@ interface Host {
     fun leave()
     /** Told what happens, in a build that can be debugged (for tools/play.py). */
     fun tell(words: String) {}
+    /** Whether anybody reads what `tell` is given. Where nobody does, it is not even put together (that was done with every picture). */
+    val heard: Boolean get() = false
 }
 
 /** Ads, and the one thing sold: having none. */

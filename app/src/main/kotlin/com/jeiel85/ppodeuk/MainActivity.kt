@@ -48,5 +48,6 @@ class MainActivity : AndroidApplication(), Host {
     override fun open(url: String) { runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (e: ActivityNotFoundException) { Log.w("ppodeuk", "nothing here opens $url", e) } } }
     override fun knock(ms: Int, strength: Float) { if (vibrator.hasVibrator()) vibrator.vibrate(VibrationEffect.createOneShot(ms.toLong(), (strength * 255).toInt().coerceIn(1, 255))) }
     override fun leave() { runOnUiThread { moveTaskToBack(true) } }
+    override val heard get() = talks
     override fun tell(words: String) { if (talks) Log.d("ppodeuk", words) }
 }

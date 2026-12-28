@@ -69,3 +69,7 @@ class Ui(val kit: Kit, private val feel: Feel) {
     /** Small marks in a row: how many of so many. */
     fun pips(cx: Float, y: Float, have: Int, of: Int, more: Int, size: Float, dark: Color = Ink.ASH) { val n = min(of, 10); for (i in 0 until n) { val x = cx + (i - (n - 1) / 2f) * size * 1.45f; kit.draw(kit.disc, x, y, size, size, 0f, if (i < have) Ink.RED else if (i < have + more) Ink.GOLD else dark, if (i < have + more) 1f else .5f) } }
 }
+
+/** A whole number with a comma before every third digit from the end. (String.format writes the same, but takes so long about it that a score written with every picture is felt on a slow phone.) */
+fun commas(n: Long): String { val t = n.toString(); val first = if (n < 0) 1 else 0; if (t.length - first < 4) return t; return buildString { for (i in t.indices) { if (i > first && (t.length - i) % 3 == 0) append(','); append(t[i]) } } }
+fun commas(n: Int) = commas(n.toLong())
