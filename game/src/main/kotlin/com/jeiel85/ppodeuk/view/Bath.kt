@@ -49,6 +49,10 @@ class Skin : Disposable {
         p.flip(); lay.draw(map, 0, 0)
     }
     fun draw(kit: Kit, b: Body, x: Float, y: Float, w: Float, h: Float, turn: Float, flash: Float, hint: Float = 0f) {
+        if (kit.grain >= 1f) { paint(kit, b, x, y, w, h, turn, flash, hint); return }
+        val s = kit.batch; s.flush(); s.setBlendFunctionSeparate(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA, GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA); kit.over(kit.aside { paint(kit, b, x, y, w, h, turn, flash, hint) })
+    }
+    private fun paint(kit: Kit, b: Body, x: Float, y: Float, w: Float, h: Float, turn: Float, flash: Float, hint: Float) {
         fill(b); val s = kit.batch; s.flush(); s.shader = shader; lather.bind(3); grit.bind(2); lay.bind(1); Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         shader.setUniformi("u_lay", 1); shader.setUniformi("u_grit", 2); shader.setUniformi("u_foam", 3); shader.setUniformf("u_flash", flash); shader.setUniformf("u_slide", (1 - running) * if (running > 0f) .5f else 0f); shader.setUniformf("u_hint", hint); shader.setUniformf("u_moss", if (b.guest in MOSSY) 1f else .12f)
         val c = STAINS[b.guest] ?: SOOT; shader.setUniformf("u_stain", c.r, c.g, c.b); kit.draw(kit.picture("guest${b.guest.ordinal}"), x, y, w, h, turn); s.flush(); s.shader = null

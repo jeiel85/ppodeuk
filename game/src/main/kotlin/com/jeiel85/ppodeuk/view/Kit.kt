@@ -11,19 +11,25 @@ import com.badlogic.gdx.graphics.g2d.PixmapPacker
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator
+import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.TimeUtils
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 
 /** The colours of the game: see art/STYLE.md. */
 object Ink {
     val NIGHT = Color.valueOf("14343F"); val DARK = Color.valueOf("23313A"); val CREAM = Color.valueOf("FFF6E0"); val PAPER = Color.valueOf("FFFFFA"); val RED = Color.valueOf("D0492F"); val GOLD = Color.valueOf("F6BC3E")
     val GREEN = Color.valueOf("23705F"); val BLUE = Color.valueOf("24589C"); val ASH = Color.valueOf("9DB3B4"); val CARD = Color.valueOf("5B6A70"); val MINT = Color.valueOf("BFE3DA"); val MUD = Color.valueOf("8A6240"); val COLD = Color.valueOf("7FB4DC")
 }
+
+private val EDGE = floatArrayOf(1f, 0f, .7f, .7f, 0f, 1f, -.7f, .7f, -1f, 0f, -.7f, -.7f, 0f, -1f, .7f, -.7f)
 
 /** Pictures, letters and simple shapes. Lengths are in the units of the camera in use. */
 class Kit : Disposable {
@@ -89,7 +95,24 @@ class Kit : Disposable {
         while (w.isNotEmpty() && TimeUtils.millis() < end) picture(w.removeFirst())
         return w.isEmpty()
     }
-    fun ready(name: String) = Gdx.files.internal("gfx/$name.png").exists()
+    /** How finely the heaviest thing is drawn: 1 is as fine as the screen. Game lowers it on a phone that cannot keep up. */
+    var grain = 1f
+    private var side: FrameBuffer? = null
+    private val was = BufferUtils.newIntBuffer(16); private val port = BufferUtils.newIntBuffer(16)
+    /** Draws onto an empty picture `grain` times the size of the screen, and gives that picture, its colours already multiplied by how much they cover. What was being drawn on before is drawn on again afterwards. */
+    fun aside(draw: () -> Unit): Texture {
+        Gdx.gl.glGetIntegerv(GL20.GL_FRAMEBUFFER_BINDING, was); Gdx.gl.glGetIntegerv(GL20.GL_VIEWPORT, port)
+        val w = max(16, (port[2] * grain).toInt()); val h = max(16, (port[3] * grain).toInt())
+        val to = side?.takeIf { it.width == w && it.height == h } ?: run { side?.dispose(); FrameBuffer(Pixmap.Format.RGBA8888, w, h, false).also { it.colorBufferTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear); side = it } }
+        to.bind(); Gdx.gl.glViewport(0, 0, w, h); Gdx.gl.glClearColor(0f, 0f, 0f, 0f); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT); draw()
+        Gdx.gl.glBindFramebuffer(GL20.GL_FRAMEBUFFER, was[0]); Gdx.gl.glViewport(port[0], port[1], port[2], port[3])
+        return to.colorBufferTexture
+    }
+    /** Lays such a picture over the whole of what the batch draws on. */
+    fun over(p: Texture) {
+        val m = batch.projectionMatrix.`val`; val w = 2 / m[Matrix4.M00]; val h = 2 / m[Matrix4.M11]; batch.setBlendFunction(GL20.GL_ONE, GL20.GL_ONE_MINUS_SRC_ALPHA); batch.setColor(Color.WHITE)
+        batch.draw(p, (-1 - m[Matrix4.M03]) / m[Matrix4.M00], (-1 - m[Matrix4.M13]) / m[Matrix4.M11], w, h, 0f, 0f, 1f, 1f); batch.setBlendFunction(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
+    }
 
     /** A font so many pixels high (made once for each size asked for, sizes rounded so that there are few). */
     private fun font(big: Boolean, pixels: Float): BitmapFont {
@@ -107,7 +130,8 @@ class Kit : Disposable {
         if (within > 0f && layout.width > within) { f.data.setScale(scale * within / layout.width); layout.setText(f, s, Color.WHITE, 0f, Align.left, false) }
         val left = when { align and Align.right != 0 -> x - layout.width; align and Align.left != 0 -> x; else -> x - layout.width / 2 }
         val up = y + f.capHeight / 2
-        if (shade != null) { layout.setText(f, s, Color(shade.r, shade.g, shade.b, shade.a * alpha), 0f, Align.left, false); f.draw(batch, layout, left + high * .035f, up - high * .075f) }
+        // (A dark edge all round, so that words are read on whatever lies behind them, and a little depth below. The nine copies lie over one another: together they cover as much as the words themselves, also while these fade.)
+        if (shade != null) { layout.setText(f, s, Color(shade.r, shade.g, shade.b, 1f - (1f - min(1f, shade.a * alpha)).toDouble().pow(1.0 / 9).toFloat()), 0f, Align.left, false); val e = high * .048f; for (k in EDGE.indices step 2) f.draw(batch, layout, left + EDGE[k] * e, up + EDGE[k + 1] * e); f.draw(batch, layout, left + high * .02f, up - high * .095f) }
         layout.setText(f, s, Color(color.r, color.g, color.b, color.a * alpha), 0f, Align.left, false); f.draw(batch, layout, left, up)
         val w = layout.width; f.data.setScale(1f); return w
     }
@@ -127,5 +151,5 @@ class Kit : Disposable {
         box(x + cut, y, w - 2 * cut, h, color, alpha); box(x, y + cut, cut, h - 2 * cut, color, alpha); box(x + w - cut, y + cut, cut, h - 2 * cut, color, alpha)
         for ((cx, cy) in arrayOf(x + cut to y + cut, x + w - cut to y + cut, x + cut to y + h - cut, x + w - cut to y + h - cut)) draw(disc, cx, cy, cut * 2, cut * 2, 0f, color, alpha)
     }
-    override fun dispose() { batch.dispose(); pictures.values.forEach { it.texture.dispose() }; fonts.values.forEach { it.dispose() }; letters.pages.forEach { it.texture?.dispose() }; letters.dispose(); title.dispose(); words.dispose(); (listOf(dot, disc, rough, soft, ring, streak, fade) + puff + shard).forEach { it.texture.dispose() } }
+    override fun dispose() { batch.dispose(); side?.dispose(); pictures.values.forEach { it.texture.dispose() }; fonts.values.forEach { it.dispose() }; letters.pages.forEach { it.texture?.dispose() }; letters.dispose(); title.dispose(); words.dispose(); (listOf(dot, disc, rough, soft, ring, streak, fade) + puff + shard).forEach { it.texture.dispose() } }
 }

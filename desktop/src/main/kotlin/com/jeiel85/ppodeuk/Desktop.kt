@@ -41,7 +41,7 @@ private fun film(out: String, seed: Int, from: Float, until: Float, every: Float
     val game = Game(Bare()).also { it.seed = seed; it.tick = 1f / 60; it.wide = WIDE; it.tall = TALL; it.auto = guest > 0 }
     Lwjgl3Application(object : ApplicationListener by game {
         override fun render() {
-            game.start(); val b = game.bath!!; val run = b.run; if (guest > 1) { repeat(minOf((guest - 1) / 4, 12)) { run.offers().firstOrNull()?.let(run::add) }; run.skip(guest); b.fresh() }
+            System.getenv("GRAIN")?.let { game.kit.grain = it.toFloat() }; game.start(); val b = game.bath!!; val run = b.run; if (guest > 1) { repeat(minOf((guest - 1) / 4, 12)) { run.offers().firstOrNull()?.let(run::add) }; run.skip(guest); b.fresh() }
             val pupil = Pupil(game); val hand = Player(Bot.CASUAL, seed); val buffer = FrameBuffer(Pixmap.Format.RGBA8888, WIDE, TALL, false); var n = 0; var next = from; var t = 0f
             while (t < until) { pupil.step(1f / 60); if (guest == 0 && t > 3f && run.washed < 3 && run.phase == Phase.WASH) { hand.step(run, 1f / 60); b.show(hand.x, hand.y) }; buffer.begin(); game.render(); buffer.end(); if (t >= next) { next += every; shoot(buffer, "$out/%03d.png".format(n++)) }; t += 1f / 60 }
             println("$n pictures, guest ${run.number}, ${run.phase}, washed ${run.washed}, row ${run.row}, warmth ${run.warmth}, score ${run.score}, coins ${run.coins}, tricks ${Trick.entries.filter { run[it] > 0 }}"); buffer.dispose(); Gdx.app.exit()

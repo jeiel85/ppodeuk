@@ -1,5 +1,6 @@
 package com.jeiel85.ppodeuk.view
 
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.ApplicationAdapter
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
@@ -119,9 +120,18 @@ class Game(private val host: Host) : ApplicationAdapter() {
     fun idle() { driver = null }
     private fun home() { between { if (bath?.run?.lost == true) bath = null; go(Place.TITLE) } }
 
+    /** How long a frame takes lately, and for how long that has been too much. */
+    private var pace = 1f / 60; private var slow = 0f
+    /** The guest under all that dirt is the heaviest thing here. On a phone that cannot draw it in time the guest is drawn coarser, in two steps, for as long as the app is open. */
+    private fun keepUp() {
+        if (place != Place.PLAY || over != Over.NONE || tick > 0f || kit.grain < .5f || Gdx.app.type != Application.ApplicationType.Android) return
+        val dt = Gdx.graphics.deltaTime; if (dt > .5f) return
+        pace += (dt - pace) * .05f; slow = if (pace > max(1f / 42, 1.5f / max(1, Gdx.graphics.displayMode.refreshRate))) slow + dt else max(0f, slow - dt)
+        if (slow > 1.5f) { kit.grain = if (kit.grain > .7f) .6f else .4f; slow = 0f; pace = 1f / 60; host.tell("grain ${kit.grain}") }
+    }
     override fun render() {
         val dt = if (tick > 0f) tick else Gdx.graphics.deltaTime.coerceAtMost(1f / 20)
-        since += dt; opened += dt; if (still > 0f) still -= dt; if (place != Place.PLAY) kit.ahead(if (place == Place.LOGO) 20 else 6)
+        since += dt; opened += dt; if (still > 0f) still -= dt; keepUp(); if (place != Place.PLAY) kit.ahead(if (place == Place.LOGO) 20 else 6)
         val b = bath
         ears.play(when { place == Place.LOGO -> ""; place == Place.PLAY && over != Over.RESULT -> "play"; else -> "room" }, dt, over == Over.PAUSE || over == Over.LOST)
         Gdx.gl.glClearColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, 1f); Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)

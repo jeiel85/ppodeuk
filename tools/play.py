@@ -122,7 +122,7 @@ def game():
         if last("ads reward closed").endswith("true"): until("the run to go on", lambda: run()["phase"] == "WASH" and run()["warm"] >= 5, 30); shot("revived"); idle("PLAY RESULT")
         else: screen("PLAY LOST", 15); press("끝내기")
     else: press("끝내기")
-    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}"); assert save and save.startswith("3;") and int(save.split(";")[1]) > 0 and int(save.split(";")[2]) == 1 and int(save.split(";")[3]) == 1, save
+    screen("PLAY RESULT", 40); time.sleep(1.2); shot("result"); save = kept("save"); say(f"kept: {save}; the guest is drawn {last('grain') or 'as fine as the screen'}"); assert save and save.startswith("3;") and int(save.split(";")[1]) > 0 and int(save.split(";")[2]) == 1 and int(save.split(";")[3]) == 1, save
     press("다시 하기"); screen("PLAY NONE", 20); press("멈춤"); screen("PLAY PAUSE"); press("처음 화면으로"); screen("TITLE NONE"); assert "이어 하기" in places(), places(); shot("going"); press("이어 하기"); screen("PLAY NONE")
     sh(f"am force-stop {PKG}"); start("--ei seed 11 --ez auto true"); screen("TITLE NONE", 60); assert kept("save") == save, (kept("save"), save); say("a run left, gone on with, and the record after a restart are right")
     # A whole day by the bot, something learned, and the next day.
