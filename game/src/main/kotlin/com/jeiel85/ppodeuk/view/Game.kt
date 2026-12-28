@@ -167,7 +167,7 @@ class Game(private val host: Host) : ApplicationAdapter() {
         kit.draw(p, ui.w / 2 + sin(since * .5f) * (pw - ui.w) * .3f, ui.h - ph / 2 + if (broad) (ph - ui.h) * .4f else 0f, pw, ph)
         kit.batch.setColor(Ink.NIGHT.r, Ink.NIGHT.g, Ink.NIGHT.b, .9f); kit.batch.draw(kit.fade, 0f, 7.4f, ui.w, -7.4f)
         val c = if (broad) ui.w * .72f else ui.w / 2; val drop = Interpolation.bounceOut.apply(min(1f, since / .7f)); val y = ui.high - 2.3f
-        ui.fit("logo", ui.w / 2, y + .15f + (1 - drop) * 6f, 9f, 3.4f)
+        ui.fit("logo", ui.w / 2, y - .45f + (1 - drop) * 6.6f, 9f, 3.4f)
         val b = ui.low + .3f; val going = bath != null && !bath!!.run.lost
         if (going) { val q = bath!!.run; ui.button("이어 하기", "이어 하기", c, b + 3.75f, 6.4f, 1.55f, small = "${q.day}일째, ${q.number}번째 손님") { go(Place.PLAY); onward() }; ui.button("새로 하기", "새로 하기", c, b + 5.35f, 4.4f, 1.05f, Ink.BLUE) { start() } }
         else ui.button("게임 시작", "게임 시작", c, b + 3.75f, 6.4f, 1.65f, small = if (save.runs > 0) "최고 %,d점 · 손님 ${save.guests}명".format(save.best) else "") { start() }
